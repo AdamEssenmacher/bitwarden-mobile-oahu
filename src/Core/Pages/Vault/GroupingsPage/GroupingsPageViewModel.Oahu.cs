@@ -58,7 +58,14 @@ namespace Bit.App.Pages
         // PropertyChanged (the TOTP countdown) itself.
         private CollectionKeyedList<GroupingsRow> RowsProjection => _rows ??= OahuKeyedList.FromCollection(
             GroupedItems, item => item is GroupingsPageHeaderListItem,
-            (item, header) => GroupingsRows.Map(GroupingsRows.Key(item, header), item));
+#if DEBUG
+            OahuDebug.OahuDebugMapTimer.Wrap(
+#endif
+            (IGroupingsPageListItem item, IGroupingsPageListItem? header) => GroupingsRows.Map(GroupingsRows.Key(item, header), item)
+#if DEBUG
+            , () => PageTitle)
+#endif
+            );
 
         IOahuKeyedList<GroupingsRow> IGroupingsViewModel.Rows => RowsProjection;
 
