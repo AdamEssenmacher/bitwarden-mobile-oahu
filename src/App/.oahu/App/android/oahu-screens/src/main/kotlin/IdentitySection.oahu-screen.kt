@@ -34,9 +34,6 @@ fun IdentitySectionScreen(model: IdentitySectionModel) {
     val copy by model.copy.collectAsState()
     // One requester per line (step 8: C# may forward a request for any line, such as Email after a failed Save).
     val requesters = remember { List(17) { FocusRequester() } }
-    LaunchedEffect(model) {
-        model.focus.collect { line -> requesters.getOrNull(line)?.requestFocus() }
-    }
     val lines: List<Triple<String, OahuEditable<String>, String>> = listOf(
         Triple(copy.firstName, model.firstName, "IdentityFirstNameEntry"),
         Triple(copy.middleName, model.middleName, "IdentityMiddleNameEntry"),

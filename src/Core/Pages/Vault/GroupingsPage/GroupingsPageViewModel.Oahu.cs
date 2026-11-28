@@ -18,7 +18,7 @@ namespace Bit.App.Pages
         private IOahuState<GroupingsEmpty?>? _empty;
         private IOahuState<bool>? _isLoading;
         private IOahuState<bool>? _isRefreshing;
-        private GroupingsRowsProjection? _rows;
+        private CollectionKeyedList<GroupingsRow>? _rows;
 
         /// <summary>Raised when the native screen selects a row; the page runs its old RowSelected code.</summary>
         public event Func<IGroupingsPageListItem, Task>? ItemSelected;
@@ -53,13 +53,18 @@ namespace Bit.App.Pages
         IOahuState<bool> IGroupingsViewModel.IsRefreshing => _isRefreshing ??= OahuState.FromProperty(
             this, nameof(Refreshing), () => Refreshing);
 
-        private GroupingsRowsProjection RowsProjection => _rows ??= new GroupingsRowsProjection(GroupedItems);
+        // Step 9 (#947): FromCollection gives the mapper each item's section header, so a row's key can name its
+        // section (a cipher can be both a favorite and in "No Folder"). It follows GroupedItems and each item's
+        // PropertyChanged (the TOTP countdown) itself.
+        private CollectionKeyedList<GroupingsRow> RowsProjection => _rows ??= OahuKeyedList.FromCollection(
+            GroupedItems, item => item is GroupingsPageHeaderListItem,
+            (item, header) => GroupingsRows.Map(GroupingsRows.Key(item, header), item));
 
-        IOahuKeyedList<GroupingsRow> IGroupingsViewModel.Rows => RowsProjection.Rows;
+        IOahuKeyedList<GroupingsRow> IGroupingsViewModel.Rows => RowsProjection;
 
         void IGroupingsViewModel.Select(string key)
         {
-            if (RowsProjection.TryGetItem(key, out var item))
+            if (RowsProjection.TryGetItem<IGroupingsPageListItem>(key, out var item))
             {
                 ItemSelected?.Invoke(item);
             }
@@ -67,7 +72,7 @@ namespace Bit.App.Pages
 
         void IGroupingsViewModel.ShowOptions(string key)
         {
-            if (RowsProjection.TryGetItem(key, out var item) && item is CipherItemViewModel cipherItem)
+            if (RowsProjection.TryGetItem<IGroupingsPageListItem>(key, out var item) && item is CipherItemViewModel cipherItem)
             {
                 CipherOptionsCommand.Execute(cipherItem.Cipher);
             }
@@ -75,7 +80,7 @@ namespace Bit.App.Pages
 
         void IGroupingsViewModel.Edit(string key)
         {
-            if (RowsProjection.TryGetItem(key, out var item) && item is CipherItemViewModel cipherItem
+            if (RowsProjection.TryGetItem<IGroupingsPageListItem>(key, out var item) && item is CipherItemViewModel cipherItem
                 && !cipherItem.Cipher.IsDeleted)
             {
                 EditCipherAsync(cipherItem.Cipher).FireAndForget();
@@ -84,7 +89,7 @@ namespace Bit.App.Pages
 
         void IGroupingsViewModel.CopyTotp(string key)
         {
-            if (RowsProjection.TryGetItem(key, out var item) && item is GroupingsPageTOTPListItem totpItem)
+            if (RowsProjection.TryGetItem<IGroupingsPageListItem>(key, out var item) && item is GroupingsPageTOTPListItem totpItem)
             {
                 totpItem.CopyCommand.ExecuteAsync(null).FireAndForget();
             }
@@ -116,112 +121,20 @@ namespace Bit.App.Pages
         }
     }
 
-    /// <summary>
-    /// Projects GroupedItems (header items followed by their rows, rebuilt on every load) into keyed rows. Not
-    /// OahuKeyedList.FromCollection: a row's key needs its section (a cipher can be both a favorite and in "No Folder"),
-    /// which the item alone doesn't know, and the items are new objects on every load, so identity keys would
-    /// rebuild the whole list each time (docs/oahu/gaps.md, G15).
-    /// </summary>
-    internal sealed class GroupingsRowsProjection
+    /// <summary>Keys and rows for the vault list (docs/oahu/03-vault.md, G15).</summary>
+    internal static class GroupingsRows
     {
-        private readonly ObservableRangeCollection<IGroupingsPageListItem> _items;
-        private readonly KeyedListSource<GroupingsRow> _rows = new();
-        private readonly Dictionary<string, IGroupingsPageListItem> _byKey = new(StringComparer.Ordinal);
-        private readonly Dictionary<GroupingsPageTOTPListItem, string> _totpKeys = new();
-        private bool _pending;
-
-        public GroupingsRowsProjection(ObservableRangeCollection<IGroupingsPageListItem> items)
+        public static string Key(IGroupingsPageListItem item, IGroupingsPageListItem? header)
         {
-            _items = items;
-            _items.CollectionChanged += OnCollectionChanged;
-            Rebuild();
-        }
-
-        public IOahuKeyedList<GroupingsRow> Rows => _rows;
-
-        public bool TryGetItem(string key, out IGroupingsPageListItem item) => _byKey.TryGetValue(key, out item!);
-
-        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (MainThread.IsMainThread)
+            var section = (header as GroupingsPageHeaderListItem)?.Title ?? "-";
+            return item switch
             {
-                Rebuild();
-                return;
-            }
-            // OAHU refuses list changes off the UI thread; the view model replaces GroupedItems on the main thread,
-            // but be safe and coalesce a burst into one rebuild there.
-            if (_pending)
-            {
-                return;
-            }
-            _pending = true;
-            MainThread.BeginInvokeOnMainThread(() =>
-            {
-                _pending = false;
-                Rebuild();
-            });
-        }
-
-        private void Rebuild()
-        {
-#if DEBUG
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-#endif
-            foreach (var totp in _totpKeys.Keys)
-            {
-                totp.PropertyChanged -= OnTotpChanged;
-            }
-            _totpKeys.Clear();
-            _byKey.Clear();
-
-            var rows = new List<GroupingsRow>(_items.Count);
-            var section = string.Empty;
-            foreach (var item in _items.ToList())
-            {
-                string key;
-                switch (item)
-                {
-                    case GroupingsPageHeaderListItem header:
-                        section = header.Title ?? "-";
-                        key = "h|" + section;
-                        break;
-                    case GroupingsPageListItem group:
-                        key = "g|" + GroupKey(group);
-                        break;
-                    case GroupingsPageTOTPListItem totp:
-                        key = section + "|t|" + totp.Cipher.Id;
-                        _totpKeys[totp] = key;
-                        totp.PropertyChanged += OnTotpChanged;
-                        break;
-                    case CipherItemViewModel cipher:
-                        key = section + "|c|" + cipher.Cipher.Id;
-                        break;
-                    default:
-                        continue;
-                }
-                if (!_byKey.TryAdd(key, item))
-                {
-                    continue; // a duplicate would fault the list; MAUI would show it twice
-                }
-                rows.Add(Map(key, item));
-            }
-#if DEBUG
-            var mapped = watch.Elapsed.TotalMilliseconds;
-#endif
-            _rows.Reconcile(rows);
-#if DEBUG
-            Console.WriteLine($"OAHUDEBUG rows: {rows.Count} mapped in {mapped:F0} ms, reconciled in " +
-                $"{watch.Elapsed.TotalMilliseconds - mapped:F0} ms");
-#endif
-        }
-
-        private void OnTotpChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (sender is GroupingsPageTOTPListItem totp && _totpKeys.TryGetValue(totp, out var key))
-            {
-                // One tick sets three properties; Update publishes only when the row really changed.
-                _rows.Update(key, _ => Map(key, totp));
-            }
+                GroupingsPageHeaderListItem => "h|" + section,
+                GroupingsPageListItem group => "g|" + GroupKey(group),
+                GroupingsPageTOTPListItem totp => section + "|t|" + totp.Cipher.Id,
+                CipherItemViewModel cipher => section + "|c|" + cipher.Cipher.Id,
+                _ => throw new InvalidOperationException($"Unexpected list item {item.GetType().Name}."),
+            };
         }
 
         private static string GroupKey(GroupingsPageListItem group)
@@ -245,7 +158,7 @@ namespace Bit.App.Pages
             return "type:" + group.Type;
         }
 
-        private static GroupingsRow Map(string key, IGroupingsPageListItem item)
+        public static GroupingsRow Map(string key, IGroupingsPageListItem item)
         {
             switch (item)
             {

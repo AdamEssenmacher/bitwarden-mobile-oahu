@@ -85,6 +85,7 @@ fun CipherAddEditScreen(model: CipherAddEditModel) {
                 android.util.Log.i("OAHUDEBUG", "cross focus identity.IdentityEmailEntry registered=$ok")
                 return@collect
             }
+            android.util.Log.i("OAHUDEBUG", "focus request ${request.field} received")   // step 9 (#1051)
             when (request.field) {
                 FormField.Name -> focus.name.requestFocus()
                 FormField.Username -> focus.username.requestFocus()
@@ -311,21 +312,21 @@ private fun IdentitySection(model: CipherAddEditModel, copy: CipherAddEditCopy, 
             IdentityLine(copy.country, { it.country }, { copy(country = it) }, "IdentityCountryEntry"),
         )
     }
-    // oahu-compose has text-field helpers for a String editable and for a row of a list, not for a field of a record
-    // editable, so these use the value-based field with collectAsMutableState (docs/oahu/gaps.md, step 5).
-    var identity by model.identity.collectAsMutableState()
+    // Step 9 (#974): oahu-compose's text-field helper for one string of a record editable. Each keystroke still
+    // proposes the whole IdentityFields record (17 strings); the mounted section (BW_OAHU_SECTIONS) sends one.
     lines.forEachIndexed { i, line ->
-        OutlinedTextField(
-            value = line.get(identity),
-            onValueChange = { identity = line.set(identity, it) },
-            label = { Text(line.label) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = line.capitalization, keyboardType = line.keyboardType,
-                imeAction = if (i < lines.size - 1) ImeAction.Next else ImeAction.Done),
-            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).testTag(line.tag)
-                .let { if (i == 0) it.focusRequester(focus.identityFirst) else it }
-                .let { if (i == 8) it.focusRequester(focus.identityEmail) else it },
-        )
+        key(line.tag) {
+            OutlinedTextField(
+                state = model.identity.rememberTextFieldState(text = line.get, update = line.set),
+                label = { Text(line.label) },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(capitalization = line.capitalization, keyboardType = line.keyboardType,
+                    imeAction = if (i < lines.size - 1) ImeAction.Next else ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).testTag(line.tag)
+                    .let { if (i == 0) it.focusRequester(focus.identityFirst) else it }
+                    .let { if (i == 8) it.focusRequester(focus.identityEmail) else it },
+            )
+        }
     }
 }
 

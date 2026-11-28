@@ -4,13 +4,13 @@ import SwiftUI
 // OahuMountView. OahuMountView draws the mounted screen as an ordinary view in the parent's hierarchy (no hosting
 // controller), so environment values flow down into it and SwiftUI focus, preferences and scroll ids are shared with
 // the parent. Nothing here is OAHU API: the app declares it once in its screen package and any section can use it.
-// Turned on with BW_OAHU_CROSS=native; without it each screen keeps its own @FocusState (step 7).
+// Step 9: always on (the documented recipe); step 7's route through C# (MoveFocus, forwarded focus events) is gone.
 
 /// A field's place in the form's shared focus: "<section>.<field>", for example "identity.email".
 typealias FormFieldID = String
 
 enum CrossSection {
-    static let native = ProcessInfo.processInfo.environment["BW_OAHU_CROSS"] == "native"
+    static let native = true
 
     /// The section a field belongs to, for the parent's "editing" label.
     static func section(of id: FormFieldID?) -> String? {

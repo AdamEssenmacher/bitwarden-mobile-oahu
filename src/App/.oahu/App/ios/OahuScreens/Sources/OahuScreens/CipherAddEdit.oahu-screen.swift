@@ -17,7 +17,14 @@ public struct CipherAddEditScreen: View {
     @FocusedValue(\.formEditingSection) private var focusedSection   // probe: does a focused value cross the mount?
     // One row-text state per keyed list (OAHU "Text fields in rows").
     @State private var uriTexts = OahuRowTexts<EditUriRow>(\.uri)
-    @State private var fieldTexts = OahuRowTexts<EditFieldRow>(\.editText)
+    // Step 9 (#979): OahuRowTexts reads a union row's text through a closure; no hand-written accessor.
+    @State private var fieldTexts = OahuRowTexts<EditFieldRow> {
+        switch $0 {
+        case let .text(_, _, value): value
+        case let .hidden(_, _, value, _, _): value
+        case .toggle, .linked: ""
+        }
+    }
     @State private var localNotes: String?
     static let notesLocal = ProcessInfo.processInfo.environment["BW_OAHU_NOTES_LOCAL"] == "1"
 
@@ -63,10 +70,7 @@ public struct CipherAddEditScreen: View {
                         .submitLabel(.next)
                         .onSubmit {
                             if CrossSection.native {
-                                move(from: "parent.name", by: 1, proxy)   // step 8: no C#
-                            } else if layout.kind == .identity && model.sections.identity != 0 {
-                                // The section's fields are out of this view's reach: ask C# to forward the focus.
-                                model.moveFocus(FormFocus(field: .identityFirstName, rowKey: nil))
+                                move(from: "parent.name", by: 1, proxy)   // step 8: no C# (step 9: MoveFocus removed)
                             } else {
                                 focus = nextAfterName(layout.kind)
                             }
@@ -181,8 +185,20 @@ public struct CipherAddEditScreen: View {
         // A previous/next bar while a field has focus. Not ToolbarItemGroup(placement: .keyboard): under OahuView in
         // the MAUI page it showed only some of the time (08-cross-section.md), so this is the screen's own bottom inset,
         // which the keyboard pushes up.
+        // Step 9 (#1086): BW_OAHU_BAR=toolbar draws the same bar as a keyboard toolbar, to compare the two.
+        .toolbar {
+            if Self.keyboardToolbar, CrossSection.native, let current = shared {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Button("Previous") { move(from: current, by: -1, proxy) }
+                        .accessibilityIdentifier("KeyboardPreviousButton")
+                    Button("Next") { move(from: current, by: 1, proxy) }
+                        .accessibilityIdentifier("KeyboardNextButton")
+                    Spacer()
+                }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
-            if CrossSection.native, let current = shared {
+            if !Self.keyboardToolbar, CrossSection.native, let current = shared {
                 HStack(spacing: 20) {
                     Button("Previous") { move(from: current, by: -1, proxy) }
                         .accessibilityIdentifier("KeyboardPreviousButton")
@@ -210,6 +226,16 @@ public struct CipherAddEditScreen: View {
                 case .uri: request.rowKey.map { .uri($0) }
                 case .customField: request.rowKey.map { .field($0) }
                 }
+                if CrossSection.native, request.field == .name, !Self.holdFocus {
+                    // Step 9 (#1051): the name field is always built, so set the shared focus once: no hold, no retry.
+                    shared = "parent.name"
+                    print("OAHUDEBUG focus request \(request.field) received")
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(1500))
+                        print("OAHUDEBUG focus once: kept=\(shared == "parent.name")")
+                    }
+                    continue
+                }
                 if CrossSection.native, let id = sharedID(request.field) {
                     focusShared(id, proxy)   // step 8: into a section without C# forwarding
                     continue
@@ -217,7 +243,12 @@ public struct CipherAddEditScreen: View {
                 if Self.holdFocus {
                     pendingFocus = target
                 } else {
-                    focus = target
+                    focus = target   // step 9 (#1051): applied once, no hold or retry
+                    print("OAHUDEBUG focus request \(request.field) received")
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(1500))
+                        print("OAHUDEBUG focus once: kept=\(focus == target)")
+                    }
                 }
             }
         }
@@ -284,6 +315,7 @@ public struct CipherAddEditScreen: View {
     }
 
     private static let holdFocus = ProcessInfo.processInfo.environment["BW_OAHU_FOCUS"] == "held"
+    private static let keyboardToolbar = ProcessInfo.processInfo.environment["BW_OAHU_BAR"] == "toolbar"
 
     private func nextAfterName(_ kind: EditItemKind) -> Focus? {
         switch kind {
@@ -590,17 +622,6 @@ public struct CipherAddEditScreen: View {
     private func fieldText(_ row: EditFieldRow) -> Binding<String> {
         fieldTexts.binding(for: row.id, in: { model.fields }) {
             model.setFieldText(RowText(key: row.id.rawValue, text: $0))
-        }
-    }
-}
-
-extension EditFieldRow {
-    /// The text a text or hidden field edits (OahuRowTexts needs a key path to a String).
-    var editText: String {
-        switch self {
-        case let .text(_, _, value): value
-        case let .hidden(_, _, value, _, _): value
-        case .toggle, .linked: ""
         }
     }
 }

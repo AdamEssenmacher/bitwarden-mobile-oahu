@@ -13,74 +13,24 @@ namespace Bit.App.Pages
     // MountSections (BW_OAHU_SECTIONS unset) Sections stays (0, 0) and the parent draws the flat members.
     public partial class CipherAddEditPageViewModel
     {
-        private StateSource<CipherAddEditSections>? _sections;
+        // Step 9 (#1048): OahuView mounts the sections and releases them (OahuView.ConfigureSections, maui.md
+        // "Sections inside a hosted screen"); the view model only holds the section view models and an ID source each.
+        private readonly StateSource<long> _identityMountId = new(0);
+        private readonly StateSource<long> _uriMountId = new(0);
+        private IOahuState<CipherAddEditSections>? _sections;
         private IdentitySectionViewModel? _identitySection;
         private UriSectionViewModel? _uriSection;
-        private OahuMount? _identityMount, _uriMount;
 
-        IOahuState<CipherAddEditSections> ICipherAddEditViewModel.Sections => Sections;
+        IOahuState<CipherAddEditSections> ICipherAddEditViewModel.Sections =>
+            _sections ??= OahuState.Derive(_identityMountId, _uriMountId, (i, u) => new CipherAddEditSections(i, u));
 
-        private StateSource<CipherAddEditSections> Sections =>
-            _sections ??= new StateSource<CipherAddEditSections>(new CipherAddEditSections(0, 0));
-
-        /// <summary>
-        /// Mounts the two sections (main thread). <paramref name="mount"/> is the platform's
-        /// OahuScreens.Mount&lt;T&gt;, passed as the doc's example passes it.
-        /// </summary>
-        public void MountSections(
-            Func<IIdentitySectionViewModel, OahuMount> mountIdentity, Func<IUriSectionViewModel, OahuMount> mountUris)
+        /// <summary>For OahuView.ConfigureSections: mounts the identity and URI sections before the parent opens.</summary>
+        public void ConfigureSections(Oahu.Maui.OahuViewSections sections)
         {
-            if (_identityMount != null)
-            {
-                return;
-            }
-            var started = System.Diagnostics.Stopwatch.StartNew();
-            _identitySection = new IdentitySectionViewModel(this);
-            _identityMount = mountIdentity(_identitySection);
-            var identityMs = started.Elapsed.TotalMilliseconds;
-            _uriSection = new UriSectionViewModel(this);
-            _uriMount = mountUris(_uriSection);
-            Sections.Set(new CipherAddEditSections(_identityMount.Id, _uriMount.Id));
-            Console.WriteLine($"OAHUDEBUG sections mounted: identity {_identityMount.Id} in {identityMs:0.0} ms, " +
-                $"uris {_uriMount.Id}, both in {started.Elapsed.TotalMilliseconds:0.0} ms");
-        }
-
-        /// <summary>Disposes the sections' mounts after the parent screen has closed (OahuView.TornDown).</summary>
-        public void DisposeSections()
-        {
-            _identityMount?.Dispose(() => Console.WriteLine("OAHUDEBUG identity section torn down"));
-            _uriMount?.Dispose(() => Console.WriteLine("OAHUDEBUG uri section torn down"));
-            _identityMount = _uriMount = null;
-        }
-
-        /// <summary>Focus requests the parent forwards into a section.</summary>
-        internal bool ForwardFocusToSection(FormField field, string? rowKey)
-        {
-#if DEBUG
-            // Step 8: BW_OAHU_CROSS=native leaves cross-section focus to the screens (the parent routes the request
-            // into the section through a shared SwiftUI focus binding or a Compose focus registry), so C# forwards
-            // nothing and the request goes to the parent's own Focus event.
-            if (Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_CROSS", "bwOahuCross") == "native")
-            {
-                return false;
-            }
-#endif
-            if (field == FormField.IdentityEmail && _identitySection != null)
-            {
-                _identitySection.RequestFocus(8);   // the section's line index for Email
-                return true;
-            }
-            if (field == FormField.IdentityFirstName && _identitySection != null)
-            {
-                _identitySection.RequestFocus(0);
-                return true;
-            }
-            if (field == FormField.Uri && rowKey != null && _uriSection != null)
-            {
-                _uriSection.RequestFocus(rowKey);
-                return true;
-            }
-            return false;
+            _identitySection ??= new IdentitySectionViewModel(this);
+            _uriSection ??= new UriSectionViewModel(this);
+            sections.Mount<IIdentitySectionViewModel>(_identitySection, _identityMountId);
+            sections.Mount<IUriSectionViewModel>(_uriSection, _uriMountId);
         }
 
         /// <summary>The URI section's rows, refreshed wherever the flat rows are (LoginUriView raises nothing).</summary>
@@ -89,7 +39,6 @@ namespace Bit.App.Pages
         private sealed class IdentitySectionViewModel : IIdentitySectionViewModel
         {
             private readonly CipherAddEditPageViewModel _page;
-            private readonly EventSource<int> _focus = new();
 
             public IdentitySectionViewModel(CipherAddEditPageViewModel page)
             {
@@ -141,10 +90,6 @@ namespace Bit.App.Pages
             public IOahuEditable<string> State { get; }
             public IOahuEditable<string> PostalCode { get; }
             public IOahuEditable<string> Country { get; }
-            public IOahuEvents<int> Focus => _focus;
-
-            public void RequestFocus(int line) => _focus.Publish(line);
-
             // Each field watches the page's "Cipher" notification, as the flat editables do, and writes one string.
             private PropertyEditable<string> Text(string member, Func<IdentityView, string?> get,
                 Action<IdentityView, string> set) =>

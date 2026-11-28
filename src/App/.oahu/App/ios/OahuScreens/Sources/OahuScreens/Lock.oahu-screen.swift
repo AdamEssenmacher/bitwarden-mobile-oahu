@@ -7,6 +7,7 @@ import SwiftUI
 public struct LockScreen: View {
     @Bindable var model: LockModel
     @FocusState private var secretFocused: Bool
+    @State private var secretSelection = 0..<0   // step 9 (#960): the cursor, in UTF-16 offsets
 
     public init(model: LockModel) {
         self.model = model
@@ -76,9 +77,12 @@ public struct LockScreen: View {
         .environment(\.colorScheme, palette.colorScheme)
         .tint(palette.primaryColor)
         .task {
-            // One-shot focus requests from C# (on appearing, after show/hide, after a biometric fallback). SwiftUI
-            // has no API to place the cursor, so the requested position is ignored (docs/oahu/gaps.md).
-            for await _ in model.focusSecret.stream() {
+            // One-shot focus requests from C# (on appearing, after show/hide, after a biometric fallback), with the
+            // cursor where the view model asks (MAUI: CursorPosition). Step 9 (#960): OahuTextField's selection:.
+            for await request in model.focusSecret.stream() {
+                if let cursor = request.cursor {
+                    secretSelection = cursor..<cursor
+                }
                 secretFocused = true
             }
         }
@@ -108,8 +112,8 @@ public struct LockScreen: View {
             .onSubmit { model.submit() }
             .accessibilityIdentifier(layout.pinEnabled ? "PinEntry" : "MasterPasswordEntry")
         } else {
-            // Step 7: OahuTextField's secure mode (#982) keeps one field across show/hide. It has no focus binding of
-            // its own; .focused() is applied to see whether SwiftUI focus reaches the UIKit field.
+            // Step 7: OahuTextField's secure mode (#982) keeps one field across show/hide; .focused() reaches the
+            // UIKit field (#1050). Step 9: selection: places the cursor (#960).
             OahuTextField(
                 label,
                 text: layout.pinEnabled ? $model.pinTextInput : $model.masterPasswordTextInput,
@@ -119,7 +123,8 @@ public struct LockScreen: View {
                     autocorrectionType: .no,
                     textContentType: layout.pinEnabled ? nil : .password,
                     returnKeyType: .go),
-                isSecure: !layout.showSecret
+                isSecure: !layout.showSecret,
+                selection: $secretSelection
             ) { _ in model.submit() }
             .focused($secretFocused)
             .font(.system(.body, design: .monospaced))

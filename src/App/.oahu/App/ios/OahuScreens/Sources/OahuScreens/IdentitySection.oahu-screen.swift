@@ -57,12 +57,6 @@ public struct IdentitySectionScreen: View {
             }
         }
         .accessibilityIdentifier("IdentityTitlePicker")
-        .task {
-            // Focus requests forwarded by C#: the parent's Return on the name field, or its own focus request.
-            for await line in model.focus.stream() {
-                focus = line
-            }
-        }
         ForEach(all.indices, id: \.self) { i in
             let line = all[i]
             let fieldID = "identity." + line.id

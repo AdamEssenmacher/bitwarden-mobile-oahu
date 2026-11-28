@@ -52,6 +52,16 @@ namespace Bit.App.Pages
             FromAndroidFido2Framework = _fido2MakeCredentialConfirmationUserInterface.Value.IsConfirmingNewCredential;
 #endif
             InitializeComponent();
+#if IOS
+            // Step 9 (#1086, maui.md "The keyboard on iOS"): leave the keyboard to SwiftUI. App-wide: MAUI stops moving
+            // an Entry on its own pages too. BW_OAHU_MAUISCROLL=on keeps MAUI's scrolling (the step 8 state).
+#if DEBUG
+            if (Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_MAUISCROLL", "bwOahuMauiScroll") != "on")
+#endif
+            {
+                Microsoft.Maui.Platform.KeyboardAutoManagerScroll.Disconnect();
+            }
+#endif
             _vm = BindingContext as CipherAddEditPageViewModel;
             _vm.Page = this;
             _vm.CipherId = cipherId;
@@ -84,8 +94,15 @@ namespace Bit.App.Pages
             // OAHU: the pickers, Return-key chain and entries are native (docs/oahu/05-cipher-edit.md); the screen
             // asks for the TOTP scan page through the view model.
             _vm.ScanTotpRequested += () => ScanTotp_Clicked(this, EventArgs.Empty);
-            // Step 7, D25 trial: the sections go after the screen that draws them (contracts.md, the Dispose comment).
-            _scrollView.TornDown += (_, _) => _vm.DisposeSections();
+#if DEBUG
+            // Step 7, D25 trial; step 9: OahuView mounts the sections before the parent opens and releases them after
+            // it closes (#1048). BW_OAHU_SECTIONS=1 turns them on.
+            if (Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_SECTIONS", "bwOahuSections") == "1")
+            {
+                _scrollView.ConfigureSections = static (model, sections) =>
+                    ((CipherAddEditPageViewModel)model).ConfigureSections(sections);
+            }
+#endif
 #if ANDROID
             _scrollView.AndroidSavedStateViewId = OahuAndroidIds.Get("oahu_cipher_edit");
 #endif
@@ -106,6 +123,16 @@ namespace Bit.App.Pages
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+#if ANDROID
+            // Step 9 (#978, #1086, maui.md "The keyboard on Android"): resize while this page shows, so MAUI's bar
+            // stays and the screen's imePadding() works. bwOahuSoftInput=pan keeps MAUI's default (the step 8 state).
+#if DEBUG
+            if (Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_SOFTINPUT", "bwOahuSoftInput") != "pan")
+#endif
+            {
+                SetSoftInput(Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific.WindowSoftInputModeAdjust.Resize);
+            }
+#endif
             if (!await AppHelpers.IsVaultTimeoutImmediateAsync())
             {
                 await _vaultTimeoutService.CheckVaultTimeoutAsync();
@@ -123,37 +150,25 @@ namespace Bit.App.Pages
                     return;
                 }
                 AdjustToolbar();
-#if DEBUG
-                // Step 7, D25 trial: BW_OAHU_SECTIONS=1 mounts the identity and URI sections as child contracts.
-                if (Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_SECTIONS", "bwOahuSections") == "1")
-                {
-#if IOS
-                    _vm.MountSections(v => Oahu.iOS.OahuScreens.Mount<Bit.App.Contracts.IIdentitySectionViewModel>(v),
-                        v => Oahu.iOS.OahuScreens.Mount<Bit.App.Contracts.IUriSectionViewModel>(v));
-#elif ANDROID
-                    _vm.MountSections(v => Oahu.Android.OahuScreens.Mount<Bit.App.Contracts.IIdentitySectionViewModel>(v),
-                        v => Oahu.Android.OahuScreens.Mount<Bit.App.Contracts.IUriSectionViewModel>(v));
-#endif
-                }
-#endif
                 await ShowAlertsAsync();
                 if (!_vm.EditMode && string.IsNullOrWhiteSpace(_vm.Cipher?.Name))
                 {
-                    // As RequestFocus(_nameEntry) did: wait for the modal animation. A focus request delivered while the
-                    // modal is still presenting is dropped by SwiftUI (docs/oahu/gaps.md, step 5).
-                    var delay = ShowModalAnimationDelay;
+                    // Step 9 (#1051): no wait for the modal animation. The focus source holds the request until the
+                    // screen subscribes, and the screen applies it once. BW_OAHU_FOCUS=delay restores the 400 ms wait.
 #if DEBUG
-                    // Step 7 (#976): BW_OAHU_FOCUS=now or held publishes at once; held lets the screen hold it.
-                    if (Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_FOCUS", "bwOahuFocus") is "now" or "held")
+                    if (Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_FOCUS", "bwOahuFocus") == "delay")
                     {
-                        delay = 0;
+                        Task.Run(async () =>
+                        {
+                            await Task.Delay(ShowModalAnimationDelay);
+                            MainThread.BeginInvokeOnMainThread(() => _vm.RequestFocus(Bit.App.Contracts.FormField.Name));
+                        });
                     }
+                    else
 #endif
-                    Task.Run(async () =>
                     {
-                        await Task.Delay(delay);
-                        MainThread.BeginInvokeOnMainThread(() => _vm.RequestFocus(Bit.App.Contracts.FormField.Name));
-                    });
+                        _vm.RequestFocus(Bit.App.Contracts.FormField.Name);
+                    }
                 }
 #if DEBUG
                 Bit.App.Pages.OahuDebug.OahuDebugEdit.Attached(this, _vm);
@@ -166,7 +181,18 @@ namespace Bit.App.Pages
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+#if ANDROID
+            SetSoftInput(Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific.WindowSoftInputModeAdjust.Pan);
+#endif
         }
+
+#if ANDROID
+        private static void SetSoftInput(
+            Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific.WindowSoftInputModeAdjust mode) =>
+            Microsoft.Maui.Controls.PlatformConfiguration.AndroidSpecific.Application.UseWindowSoftInputModeAdjust(
+                Microsoft.Maui.Controls.Application.Current!
+                    .On<Microsoft.Maui.Controls.PlatformConfiguration.Android>(), mode);
+#endif
 
         protected override bool OnBackButtonPressed()
         {

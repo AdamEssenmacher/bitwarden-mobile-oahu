@@ -69,12 +69,6 @@ public interface ICipherAddEditViewModel
     /// </summary>
     IOahuState<CipherAddEditSections> Sections { get; }
 
-    /// <summary>
-    /// Step 7, D25 trial: the parent screen's Return moving focus into a mounted section. A screen can't reach a
-    /// section's fields, so the request goes through C#, which forwards it to the section's own focus event.
-    /// </summary>
-    void MoveFocus(FormFocus target);
-
     // Rows.
     void AddUri();
     void SetUriText(RowText edit);

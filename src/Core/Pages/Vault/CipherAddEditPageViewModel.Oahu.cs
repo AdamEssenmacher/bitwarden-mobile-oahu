@@ -251,20 +251,21 @@ namespace Bit.App.Pages
 
         IOahuKeyedList<CollectionCheckRow> ICipherAddEditViewModel.Collections => CollectionRows;
 
-        IOahuEvents<FormFocus> ICipherAddEditViewModel.Focus => _focus ??= new EventSource<FormFocus>();
+        // Step 9 (#1051, #976): held until the screen's model subscribes, so a request published while the page is
+        // still loading (before OahuView creates the screen) isn't dropped. BW_OAHU_FOCUS=nohold: the old default.
+        IOahuEvents<FormFocus> ICipherAddEditViewModel.Focus => _focus ??= new EventSource<FormFocus>(
+#if DEBUG
+            holdUntilFirstSubscriber: Bit.App.Pages.OahuDebug.OahuDebugRoute.Option("BW_OAHU_FOCUS", "bwOahuFocus") != "nohold");
+#else
+            holdUntilFirstSubscriber: true);
+#endif
 
-        /// <summary>Asks the screen to focus a field (held until the screen listens).</summary>
+        /// <summary>Asks the screen to focus a field (held until the screen's model subscribes).</summary>
         public void RequestFocus(FormField field, string? rowKey = null)
         {
-            if (ForwardFocusToSection(field, rowKey))
-            {
-                return;
-            }
             _ = ((ICipherAddEditViewModel)this).Focus;
             _focus!.Publish(new FormFocus(field, rowKey));
         }
-
-        void ICipherAddEditViewModel.MoveFocus(FormFocus target) => RequestFocus(target.Field, target.RowKey);
 
         void ICipherAddEditViewModel.AddUri()
         {

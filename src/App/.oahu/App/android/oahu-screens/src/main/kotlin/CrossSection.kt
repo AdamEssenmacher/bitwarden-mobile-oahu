@@ -50,7 +50,8 @@ fun Modifier.formField(id: String): Modifier {
 @Composable
 fun crossSectionNative(): Boolean {
     val context = LocalContext.current
-    return remember(context) { context.activity()?.intent?.getStringExtra("bwOahuCross") == "native" }
+    // Step 9: always on (the documented recipe); C# no longer forwards focus into a section.
+    return remember(context) { true }
 }
 
 private tailrec fun Context.activity(): Activity? = when (this) {

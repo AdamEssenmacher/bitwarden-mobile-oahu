@@ -32,8 +32,8 @@ public interface IIdentitySectionViewModel
     IOahuEditable<string> PostalCode { get; }
     IOahuEditable<string> Country { get; }
 
-    /// <summary>Focus the first field (the parent's Return on the name field, or the parent's own focus request).</summary>
-    IOahuEvents<int> Focus { get; }
+    // Step 9: no Focus event. The parent moves focus into the section natively (contracts.md, "Focus and scrolling
+    // across sections"; step 8's CrossSection.swift/.kt), so C# forwards nothing.
 }
 
 public sealed record IdentitySectionCopy(

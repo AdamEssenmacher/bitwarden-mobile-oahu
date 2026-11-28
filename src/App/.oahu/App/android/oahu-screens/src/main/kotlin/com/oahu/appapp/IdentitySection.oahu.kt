@@ -2,7 +2,7 @@
 // change the C# contract and rebuild (docs/codegen.md). The screen is yours to write, in this package:
 // @Composable fun IdentitySectionScreen(model: IdentitySectionModel).
 //
-// Contract hash -4828601254399229345, over its signature:
+// Contract hash 8066466259005093559, over its signature:
 //   oahu/1 contract IdentitySection
 //   stream 0 state Copy: IdentitySectionCopy
 //   stream 1 editable Title: int
@@ -23,7 +23,6 @@
 //   stream 16 editable State: string
 //   stream 17 editable PostalCode: string
 //   stream 18 editable Country: string
-//   stream 19 events Focus: int
 //   member 0 edit Title: int
 //   member 1 edit FirstName: string
 //   member 2 edit MiddleName: string
@@ -50,12 +49,10 @@ import com.adamessenmacher.oahu.abi.Port
 import com.adamessenmacher.oahu.runtime.OahuConnection
 import com.adamessenmacher.oahu.runtime.OahuContractException
 import com.adamessenmacher.oahu.runtime.OahuEditable
-import com.adamessenmacher.oahu.runtime.OahuEvents
 import com.adamessenmacher.oahu.runtime.OahuPreviewDsl
 import com.adamessenmacher.oahu.runtime.OahuPreviewPort
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /** IdentitySection's name, hash and numbering (docs/format.md, "Numbering"), as this library was built against them. */
@@ -63,7 +60,7 @@ internal object IdentitySectionContract {
     const val NAME: String = "IdentitySection"
 
     /** FNV-1a 64 of IdentitySection's signature (above). The .NET host refuses the screen when its own hash differs. */
-    const val HASH: Long = -4828601254399229345L
+    const val HASH: Long = 8066466259005093559L
 
     const val STREAM_COPY: Int = 0
     const val STREAM_TITLE: Int = 1
@@ -84,7 +81,6 @@ internal object IdentitySectionContract {
     const val STREAM_STATE: Int = 16
     const val STREAM_POSTAL_CODE: Int = 17
     const val STREAM_COUNTRY: Int = 18
-    const val STREAM_FOCUS: Int = 19
 
     const val MEMBER_EDIT_TITLE: Int = 0
     const val MEMBER_EDIT_FIRST_NAME: Int = 1
@@ -132,19 +128,9 @@ public class IdentitySectionModel private constructor(
     public val state: OahuEditable<String>,
     public val postalCode: OahuEditable<String>,
     public val country: OahuEditable<String>,
-    private val _focus: OahuEvents<Int>,
 ) {
-    /**
-     * The `Focus` events. Those that arrive before anything collects (while the screen is being
-     * created) wait for the first collector; after that, nothing is replayed (P1-D7).
-     */
-    public val focus: Flow<Int> = _focus
-
-    /** Ends every subscription, drops the port and finishes event flows when the screen closes. */
-    internal fun close() {
-        connection.close()
-        _focus.finish()
-    }
+    /** Ends every subscription and drops the port. The screen's provider calls it when the screen closes. */
+    internal fun close(): Unit = connection.close()
 
     /**
      * Configures a [preview] in IdentitySection's own types (P1-D15): answers methods, and publishes later
@@ -595,11 +581,6 @@ public class IdentitySectionModel private constructor(
         public fun setCountry(value: String) {
             port.publish(IdentitySectionContract.STREAM_COUNTRY) { it.writeString(value) }
         }
-
-        /** Publishes a `Focus` event. */
-        public fun emitFocus(value: Int) {
-            port.publish(IdentitySectionContract.STREAM_FOCUS) { it.writeInt(value) }
-        }
     }
 
     public companion object {
@@ -725,8 +706,6 @@ public class IdentitySectionModel private constructor(
                     OahuReader::readString,
                     OahuWriter::writeString,
                 )
-                val focus = OahuEvents<Int>()
-                connection.subscribe(IdentitySectionContract.STREAM_FOCUS, OahuReader::readInt, focus::emit)
                 return IdentitySectionModel(
                     connection,
                     copy,
@@ -748,7 +727,6 @@ public class IdentitySectionModel private constructor(
                     state,
                     postalCode,
                     country,
-                    focus,
                 )
             } catch (failure: Throwable) {
                 connection.close()
