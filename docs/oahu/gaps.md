@@ -991,6 +991,7 @@ Moved to preview `0.1.0-preview.t20261128172811.ge7191834` (OAHU `e7191834`; cur
 filed.
 
 ### G52. `init --version` succeeds silently when a referenced project still names the old version (friction, verified)
+- Issue: [AdamE.Oahu#1448](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1448)
 - Trying to: upgrade an app whose pages live in a class library (G1, G38, G48) in the order step 9 used: rerun
   `init --version <new>`, then change the library's version.
 - What happened: init updated its files, restored and aligned with no warning. The library asks for `Oahu >= <old>`, and
@@ -1003,6 +1004,7 @@ filed.
   works only while the two versions stay compatible; nothing but `doctor` says so.
 
 ### G53. OAHUCLI021's "Try" line suggests a restore that fails the same way (papercut, verified)
+- Issue: [AdamE.Oahu#1449](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1449)
 - Trying to: follow init's output after an OAHU version conflict (`warning OAHUCLI021: dotnet restore failed (… NU1107
   …) … Edit …/Directory.Build.props. Once the project restores, run … versions --align-android …`).
 - What happened: the message ends with `Try: dotnet restore …/App.csproj -p:Configuration=Debug`, which fails with the
