@@ -31,6 +31,7 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   and looked up by name at run time with the discouraged `Resources.GetIdentifier`
   (`src/Core/Utilities/OahuAndroidIds.cs`). The contracts project can't reference `Bit.Core` either (G24).
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): init still adds OAHU to `src/App` only, and on the upgrade it left `Oahu.Maui` 104c58c2 in `src/Core/Core.csproj` and `Oahu` 104c58c2 in `src/Core.Contracts/Core.Contracts.csproj`; `doctor` and `versions --check` reported the new version everywhere and said nothing (G38). Two lines by hand.
+- Retested (step 9): Verified fixed with #1047: `doctor` reports OAHUCLI018 for `Core` and `Core.Contracts`; maui.md's `$(OahuVersion)` in Directory.Build.props works (3 lines once, 1 per upgrade). init's own restore still fails first (G48).
 
 ### G2. `init`'s Compose packages collide with the app's pinned AndroidX packages (friction) [#932](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/932)
 - Trying to: run `oahu init` on an app that pins older AndroidX bindings.
@@ -40,6 +41,7 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   succeeded anyway and printed the align command to run later, as `Oahu.Cli.md` says it does.
 - Workaround: raised `Xamarin.AndroidX.AutoFill` to 1.3.0.4 in `src/App/App.csproj` and `src/Core/Core.csproj`, then
   reran `init`. Behavior change of that bump is untested (autofill service).
+- Retested (step 9): No NU1605 on this upgrade; the app already pins its AndroidX packages, so not the original case.
 
 ### G3. First Android build fails OAHUVER001 after `init` said it was aligned (friction) [#933](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/933)
 - Trying to: build the Android target right after `init` reported "Aligned oahu-screens with the restored NuGet
@@ -58,6 +60,7 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   until a Gradle dependency used it. `dotnet tool run oahu versions --align-android`, as the `OAHUAPK007` warning said,
   fixed it (3 changed constraints).
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): the upgrade's init aligned (171 constraints) and the first Android build had no OAHUVER error; the app already pins Jdk7/Jdk8, so the original case was not re-run.
+- Retested (step 9): Aligned (171 constraints) and no OAHUVER on the first Android build; not the original case.
 
 ### G4. `oahu generate` silently generates nothing until a screen file exists (friction) [#934](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/934)
 - Trying to: generate the Swift and Kotlin models after writing the contracts, to see their API before writing screens.
@@ -69,6 +72,7 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   0 screens; create Folders.oahu-screen.swift". `init`'s "Next for ios" line names the file convention but not the
   consequence.
 - Workaround: wrote the screen files blind from the docs' member mapping, then generated, then corrected them.
+- Retested (step 9): Not hit (every contract has a screen file). A rerun prints "Next for ios: Implement each SwiftUI screen…" anyway (G50).
 
 ### G5. A keyed-list row without `IOahuKeyed` gives a plain compiler error, not an OAHU one (papercut) [#935](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/935)
 - `public sealed record FolderRow(string Key, string Name);` used in `IOahuKeyedList<FolderRow>` fails with
@@ -92,6 +96,7 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   `PasswordHistory_Tapped`), so `GroupingsPageViewModel.Oahu.cs` raises `ItemSelected`/`AddRequested` and
   `CipherDetailsPageViewModel.Oahu.cs` raises `PasswordHistoryRequested` for the pages to handle. `RowSelected` became
   `SelectItemAsync(IGroupingsPageListItem)` so the old body is reused (`src/Core/Pages/Vault/GroupingsPage/GroupingsPage.xaml.cs`).
+- Retested (step 9): Fixed by documentation (maui.md "Navigating from the page's code-behind"); cost unchanged.
 
 ### G7. Static labels need a "copy" record per screen (papercut) [#937](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/937)
 - The native screens cannot read the app's `AppResources` resx, so "There are no folders to list.", "Add Folder" and
@@ -104,12 +109,14 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   (`{u:I18n Filter}`) does not exist in `AppResources.resx` (MAUI showed the key itself), found only because the copy
   record needed a C# property (`FilterByVault` used instead; an app bug, not OAHU).
 - Seen again in step 5: `CipherAddEditCopy` has 54 strings and the four fixed option lists.
+- Retested (step 9): Fixed by documentation (localization.md derives the copy; no `StateSource`). The record and member per screen remain (#1116).
 
 ### G8. `init` derives an odd Kotlin package and generic names (papercut) [#938](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/938)
 - For `src/App/App.csproj`, `init` chose Kotlin package `com.oahu.appapp`, Gradle root `oahu-native`, module
   `oahu-screens` and Swift package `OahuScreens`. The doubled `appapp` looks like a bug in name derivation. There is no
   init option to choose them. Kept as generated.
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): unchanged (`com.oahu.appapp`).
+- Retested (step 9): Verified fixed: `--kotlin-package` dry run offers the change and says which files to edit; the existing setup keeps `com.oahu.appapp`.
 
 ### G9. `init` writes machine-relative feed paths; the guide uses environment variables (doc) [#939](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/939)
 - `maui-migration.md` ("Set up the feed and folders") tells you to export `OAHU_FEED`/`OAHU_VERSION` and use
@@ -128,6 +135,7 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   is not known whether they load, nor what OAHU costs inside the autofill extension's memory limit. Nothing in the docs
   covers app extensions. A cleaner split would keep OAHU out of the library the extensions use, which this app's
   layout (pages in `Core`) does not allow without moving pages.
+- Retested (step 9): Fixed by documentation (maui.md "iOS app extensions"); no change for this app.
 
 ### G11. The app's own theme does not reach native screens (friction) [#941](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/941)
 - Bitwarden has an in-app theme setting (Light, Dark, Black, Nord, Solarized) applied through MAUI resources. Native
@@ -143,6 +151,7 @@ from the local feed `~/RiderProjects/oahu-feed`. Step 7 moved to `0.1.0-preview.
   (context menus, pull-to-refresh) follow. The step 2 folder screens still use the system appearance. A theme change
   while a screen is open was not exercised (the debug state service pins the theme). See G16 for the cost.
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): the palette is now `OahuColor` (Styling, #1021/#1022) and a live theme change while the folders screen was open re-themed it on iOS and Android (verified, screenshots). Each root contract still declares it (G16).
+- Retested (step 9): Closed not planned (wait for a second app). Still 7 root contracts carry the palette; reasoning holds here.
 
 ### G12. A MAUI toolbar action cannot flush a Compose text field's pending edit (friction, inferred; not reproduced) [#942](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/942)
 - Save is a MAUI toolbar item; the name field is a Compose `TextFieldState`. `native-screens.md` says text during an
@@ -241,6 +250,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
   "header predicate"), would have removed the class.
 - Measured (DEBUG timing log in the projection, Android emulator, Debug): 2,014 rows mapped in 28 ms and reconciled
   in 2 ms on first load; 43–85 rows in under 10 ms.
+- Retested (step 9): Verified fixed, workaround deleted: `FromCollection(GroupedItems, isHeader, (item, header) => …)` replaced the 108-line projection (−112/+25); both platforms. Cost moved to a whole-list re-map per TOTP tick (G51).
 
 ### G16. No value is shared by every screen: each contract re-declares theme and glyphs (friction) [#948](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/948)
 - Trying to: draw both new screens (and, later, every converted page) in the app's own theme.
@@ -253,6 +263,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
 - Workaround: one shared `StateSource<AppPalette>` (`src/Core/Utilities/OahuPalette.cs`) returned by every contract.
   It works (G11), but nothing makes a new contract include it.
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): all 7 root contracts now carry `IOahuState<AppPalette> Palette` (the two folder contracts added in this step), typed with `OahuColor`. Mounted sections (D25) read it from the parent's environment with no member. D26's revisit condition ("most screens of the Bitwarden conversion carry the palette") is met.
+- Retested (step 9): No mechanism (D26); contracts.md "Values every screen needs" documents per-contract declaration. Cost unchanged: 7 root contracts.
 
 ### G17. Adding a resource or a library means editing files `init` manages, and `init` then refuses to run (friction) [#949](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/949)
 - Trying to: bundle Bitwarden's icon font in the Swift package and use Coil in the Gradle module, as `hosting.md`
@@ -266,6 +277,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
   change) without hand-merging.
 - Workaround: edited both files anyway (comments mark the lines). Not resolved: the next `init` rerun.
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): unchanged, and a second cause (G37): the upgrade's init refused Package.swift and build.gradle.kts (`OAHUCLI001` only in `--json`), then gradlew.bat, which the app never edited.
+- Retested (step 9): Verified fixed (#1075): init reran over the edited Package.swift and module build.gradle.kts and kept both edits.
 
 ### G18. The Coil recipe in `hosting.md` doesn't cover Coil's Compose `AsyncImage` (doc) [#950](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/950)
 - Trying to: load website icons (`https://icons.bitwarden.net/<host>/icon.png`) in Compose, following
@@ -278,6 +290,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
   Apple, Wikipedia), with the font glyph while loading and on failure.
 - Workaround: two more `AndroidMavenLibrary` items in `src/App/App.csproj`. On iOS, SwiftUI's `AsyncImage` needed
   nothing.
+- Retested (step 9): Fixed by documentation (hosting.md Coil example lists `coil-compose-android`).
 
 ### G19. A value that changes every second in each row re-sends whole rows, one turn per row (friction) [#951](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/951)
 - Trying to: keep the verification-code drill-down's per-row countdown and code (GroupingsPageTOTPListItem ticks every
@@ -294,6 +307,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
   countdown drawn natively from the clock (`TimelineView`, a `LaunchedEffect` ticker), or one `IOahuState` of "seconds
   left per period" shared by all rows; both change what the existing view model does. The item view does it the cheap
   way already: the code is its own `IOahuState<TotpDisplay?>`, so a tick re-sends 6 fields, not the whole item.
+- Retested (step 9): Pattern documented ("Values that change on a clock"); not adopted; per-second whole-row updates remain.
 
 ### G20. Several pushed instances of one contract under one Android activity share a saved-state key (friction, inferred) [#952](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/952)
 - Trying to: push GroupingsPage three deep (Types > Login, a folder, a nested collection), each with its own view
@@ -315,6 +329,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
   closed first (diagnostics show `ScreenCloseFinished Lock` before the next `ScreenOpening Lock`), as `maui.md`
   requires.
 - Step 5: add/edit sets a declared `oahu_cipher_edit` ID; it is modal and only one is open at a time.
+- Retested (step 9): Answered by documentation (each MAUI page is its own owner; inferred from MAUI's source, #1109).
 
 ### G21. The icon font and its glyphs are copied into each native library (papercut) [#953](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/953)
 - `bwi-font.ttf` now exists three times (`src/Core/Resources/Fonts`, the Swift package's `Resources`, the Gradle
@@ -323,6 +338,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
   (`Glyph` fields). On iOS the font must be registered in code (`CTFontManagerRegisterFontsForURL` with `Bundle.module`,
   as `hosting.md` says); it rendered on both platforms. A font from the MAUI app (`MauiFont`) can't be reused, and there
   is no OAHU place to put assets both native libraries share.
+- Retested (step 9): Fixed by documentation (hosting.md "One asset in both screen libraries"); not adopted, the two copies remain.
 
 ### G22. Nothing in OAHU marks a value as sensitive; keeping secrets off the native side is contract design (doc) [#954](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/954)
 - Trying to: decide whether passwords, card numbers, security codes and hidden custom fields must cross before the
@@ -360,6 +376,7 @@ Same OAHU preview as step 2. Details of what was built are in [03-vault.md](03-v
   re-read on any cipher change. The URI rows (`LoginUriView`, no INPC) need `Refresh()` wherever the view model
   changes one, including inside the existing `async void UriOptions` after its action sheets
   (`CipherAddEditPageViewModel.cs`, one line).
+- Retested (step 9): Fixed by documentation (inpc.md "Nested objects"); cost unchanged.
 
 ### Probed and fine
 - **Heterogeneous rows**: one union with four cases (`SectionHeader`, `Grouping`, `CipherItem`, `TotpItem`) in one
@@ -482,6 +499,7 @@ runs: load average 7–38 from other sessions; timings below are indicative only
 - Seen again in step 5, wider: the login password, TOTP key, card number and code, hidden custom field values and the
   identity section all cross per keystroke. Because the identity section is one record editable (G31), typing one
   letter of the city sends all 17 identity strings, SSN and passport number included. Not recorded.
+- Retested (step 9): Closed not planned (deferred to recording design); unchanged and holds for this app.
 
 ### G28. Secure text on iOS: show/hide swaps fields and loses focus; OAHU's text field has no secure mode or focus (friction, verified) [#960](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/960)
 - Trying to: keep MAUI's `MonoEntry` behavior: one field whose `IsPassword` follows the eye button, keeping text,
@@ -504,6 +522,7 @@ runs: load average 7–38 from other sessions; timings below are indicative only
   closes. iOS also cleared a hidden row's 16-character value when typing resumed after a refocus (typed "Z" replaced
   it), as a secure `UITextField` does. Android kept focus and appended.
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): `OahuTextField(…, isSecure:)` (#982) on the lock page and the add/edit secrets keeps focus, keyboard and cursor across show/hide (cursor moved, hidden, typed, shown: the character landed at the cursor), and a hidden custom field row kept focus and appended. SwiftUI `.focused()` on an `OahuTextField` worked for the C# focus requests. Still missing: placing the cursor from the view model (G41). Verified on iOS.
+- Retested (step 9): Verified fixed on iOS: `OahuTextField(…, selection:)` places the cursor from `SecretFocus.Cursor` (`abcdefX` after hide/show).
 
 ### G29. A first tap on a native text field sometimes doesn't focus it on iOS (friction, inferred cause) [#961](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/961)
 - Seen three times on iOS (generator word separator on first use, the API key field after the eye toggle, the lock
@@ -626,6 +645,7 @@ the shared ones (see "Not OAHU").
 - Workaround: value-based fields in `IdentitySection` (`CipherAddEdit.oahu-screen.kt`). The alternative is 17 string
   editables. Every keystroke also sends all 17 strings (G27).
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): sidestepped by D25: the identity section is 17 string editables, so Compose uses `rememberTextFieldState()` and each keystroke sends one string (verified, Android).
+- Retested (step 9): Helper shipped (`rememberTextFieldState(text, update)`) and adopted on the flat identity (+15/−14); every keystroke still sends the whole 17-string record (`Identity=3` edits for 3 characters), as documented.
 
 ### G32. A union case named like a Kotlin type passes the analyzer and iOS, then fails only the Android generation (papercut) [#975](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/975)
 - `EditFieldRow.Boolean` (a custom field row case) built, generated Swift, then `oahu generate --framework
@@ -645,6 +665,7 @@ the shared ones (see "Not OAHU").
   Then the name field focused on open on both platforms. Focus after the "Name is required" alert worked without a
   delay (the alert is dismissed by then).
 - **Retested on 0.1.0-preview.gc63d0aba** (step 7): with the page's delay removed the name took focus in 4 of 4 runs (not reproduced); a screen-side retry kept focus only on the 4th attempt (~300 ms). native-screens.md now says the screen should hold the request, but names no moment to apply it (G42).
+- Retested (step 9): Verified fixed with #1051: `holdUntilFirstSubscriber: true`, no delay: iOS 6/6, Android 4/4; the old default without delay 0/4 and 0/3 (the original failure).
 
 ### G34. iOS multi-line field: a fast keystroke was sometimes dropped (friction, partly verified, cause not isolated) [#977](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/977)
 - Trying to: type a multi-line note quickly (`TextField(axis: .vertical)` bound to `$model.notes`), typing through the
@@ -667,11 +688,13 @@ the shared ones (see "Not OAHU").
   under "Not measured"; nothing says which soft input mode suits a hosted Compose form.
 - Workaround: none. `Application.UseWindowSoftInputModeAdjust(Resize)` would let Compose handle the insets, but it is
   app-wide and changes every MAUI page, so not tried.
+- Retested (step 9): Verified fixed by documentation (#1036): resize per page keeps MAUI's bar and Save on screen.
 
 ### G36. Copy-and-paste per screen: union row text needs a hand-written accessor on each platform (papercut) [#979](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/979)
 - `OahuRowTexts<Row>(\.text)` takes a key path to a `String`; for the union `EditFieldRow` that means an extension
   property switching over the cases (`editText`), and in Kotlin a `text = { when (it) { … } }` lambda. Small, but the
   generator knows which cases have which fields.
+- Retested (step 9): Verified fixed: `OahuRowTexts` closure replaced the `editText` accessor.
 
 ### Probed and fine (step 5)
 - **Editable keyed lists, the core probe**: URIs and custom fields as `FromCollection` adapters keyed by
@@ -752,6 +775,7 @@ Android ran on a read-only `OAHU_Fold_API36` because another session held `OAHU_
   problem). A `.gitattributes` line for `gradlew.bat` (`eol=crlf`) would make it stick (not tried).
 - Inferred: any repository that normalises line endings, or a Windows checkout with `core.autocrlf`, breaks init's
   rerun the same way for every text file init manages.
+- Retested (step 9): Verified fixed (#1357): the LF `gradlew.bat` from git was accepted.
 
 ### G38. An upgrade leaves stale OAHU versions in projects `init` doesn't manage, and the checks don't notice (friction, verified)
 - Issue: [AdamE.Oahu#1047](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1047)
@@ -764,6 +788,7 @@ Android ran on a read-only `OAHU_Fold_API36` because another session held `OAHU_
   on its own would use the old analyzer (inferred).
 - Workaround: `git grep g104c58c2` and edit both lines. An MSBuild property such as `$(OahuVersion)` defined by init,
   or a doctor check across the project's references, would have caught it.
+- Retested (step 9): Verified fixed (#1284): `doctor` names both projects with OAHUCLI018 and the fix.
 
 ### G39. Mounted sections need the platform's `Mount` and a teardown hook passed in from MAUI page code (papercut, verified)
 - Issue: [AdamE.Oahu#1048](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1048)
@@ -776,6 +801,7 @@ Android ran on a read-only `OAHU_Fold_API36` because another session held `OAHU_
   `maui.md`'s "No mounts" known limit reads as if mounts can't be used at all under `OahuView`; they can, inside a
   screen.
 - Workaround: `MountSections(...)`/`DisposeSections()` on the view model, called from `CipherAddEditPage.xaml.cs`.
+- Retested (step 9): Verified fixed, workaround deleted: `OahuView.ConfigureSections`; no `#if`, no `TornDown`. Needs one `StateSource<long>` per section (G49).
 
 ### G40. On iOS a parent screen can't move focus into a mounted section without a round trip through C# (friction, verified)
 - Issue: [AdamE.Oahu#1049](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1049)
@@ -796,6 +822,7 @@ Android ran on a read-only `OAHU_Fold_API36` because another session held `OAHU_
   scroll-to-invalid-field, previous/next across the section in both directions and leaving it, and the parent reading
   which section has focus (all verified on iOS and Android). The step 7 C# route also turned out not to work for an
   off-screen field on iOS (G45). The cost moves to native plumbing the docs don't describe (G44). Not a pattern.
+- Retested (step 9): Closed not planned (premise wrong). `MoveFocus` deleted; the native recipe does it.
 
 ### G41. `OahuTextField` takes SwiftUI focus but the docs say it doesn't, and it can't place the cursor (doc/papercut, verified)
 - Issue: [AdamE.Oahu#1050](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1050)
@@ -803,6 +830,7 @@ Android ran on a read-only `OAHU_Fold_API36` because another session held `OAHU_
   on an `OahuTextField` focused it on appearing and after the wrong-password alert (lock page, iOS). The view model's
   cursor request (`SecretFocus.Cursor`, MAUI's "cursor at the end") still has nowhere to go: `OahuTextField` has no
   selection binding. Cost here: none (UIKit kept the cursor itself across show/hide).
+- Retested (step 9): Docs fixed (#1117); cursor placement added (#1119), see G28.
 
 ### G42. A held focus request has no moment to wait for (papercut, partly verified)
 - Issue: [AdamE.Oahu#1051](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1051)
@@ -810,6 +838,7 @@ Android ran on a read-only `OAHU_Fold_API36` because another session held `OAHU_
   earliest moment is unknown. Here a retry every 100 ms kept focus only on the 4th attempt; yet with the request sent at
   once and applied once, the name took focus in 4 of 4 runs. So the screen has to retry or sleep, and the timing it
   guards against is not reproducible on demand. The app keeps MAUI's 400 ms delay in C#.
+- Retested (step 9): Verified fixed: no moment is needed; the loss was before the screen subscribed. Delay deleted.
 
 ### G43. The Compose folder screen and FAB don't take the palette's background and container colors (papercut, app-side)
 - After adding the palette to the folder screens, the Compose `FoldersScreen` still draws no background of its own (the
@@ -851,6 +880,7 @@ a read-only `OAHU_Fold_API36` (port 5712).
   work, and show the recipe; the SwiftUI half is general enough to ship as a small helper (a shared focus binding and
   field modifier in OahuRuntime), the Compose half needs almost nothing beyond the doc.
 - Challenges the design? No. It removes G40's objection to D25: crossing sections needs native code, not C#.
+- Retested (step 9): Fixed by documentation: contracts.md "Focus and scrolling across sections" is step 8's recipe. No helper shipped; `CrossSection.swift`/`.kt` (143 lines) stay app code. C# forwarding and `MoveFocus` deleted.
 
 ### G45. On iOS a focus request forwarded to a section's own event does nothing when the field is off screen in a Form (friction, verified)
 - Issue: [AdamE.Oahu#1085](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1085)
@@ -868,6 +898,7 @@ a read-only `OAHU_Fold_API36` (port 5712).
 - Inferred: any lazy parent container (SwiftUI `List`/`Form`, Compose `LazyColumn`) has the same off-screen problem; it
   is SwiftUI/Compose behaviour, but it makes "forward to the section's focus event" an unreliable pattern to document
   for D25. Relates to G42 (no moment at which focus is known to stick).
+- Retested (step 9): Fixed by documentation (don't forward to the section's event). The native route still needs the retry on iOS (kept on attempt 5).
 
 ### G46. Keyboard-attached UI doesn't work reliably in a screen hosted by `OahuView` (papercut, verified; cause inferred)
 - Issue: [AdamE.Oahu#1086](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1086)
@@ -880,6 +911,7 @@ a read-only `OAHU_Fold_API36` (port 5712).
 - Inferred: maui.md says a hosted screen's toolbar items don't reach MAUI's bar, and the keyboard placement likely goes
   through the same toolbar bridging; on Android MAUI's default soft-input mode (pan) means the `ComposeView` gets no IME
   insets. maui.md "Known limits" lists keyboard avoidance as not measured.
+- Retested (step 9): Verified fixed by documented settings: iOS `KeyboardAutoManagerScroll.Disconnect()` + `safeAreaInset` bar showed every time; Android resize makes `imePadding()` put the bar right above the keyboard. iOS call is app-wide.
 
 ### Worked, worth recording (step 8)
 - Return, Previous/Next and "scroll to the invalid field" crossing a mounted section in both directions, iOS and
@@ -887,3 +919,56 @@ a read-only `OAHU_Fold_API36` (port 5712).
 - Compose needs nothing for traversal: the section's fields are in the parent's focus tree, and `onFocusChanged` around
   `OahuMount` tells the parent when a section has focus.
 - A SwiftUI `focusedValue` set inside a section reaches the parent's `@FocusedValue`.
+
+## Step 9 (second retest)
+
+Moved to preview `0.1.0-preview.g2b4b919e` (OAHU main, 190 commits after step 7's preview), deleted the workarounds
+the closed issues should replace and retested every gap with a closed issue. Details in
+[09-retest-2.md](09-retest-2.md). 32 gaps carry a "Retested (step 9)" line. Host load average 18–246; Android ran on
+`OAHU_Pixel_API36`, read-only, port 5730. Not filed.
+
+### G47. Upgrading the CLI to a newer preview is refused as a downgrade about half the time (papercut, verified)
+- Trying to: `dotnet tool update Oahu.Cli --version 0.1.0-preview.g2b4b919e --add-source ../oahu-feed/nuget`, the
+  first step of an upgrade.
+- What happened: `The requested version 0.1.0-preview.g2b4b919e is lower than existing version
+  0.1.0-preview.gc63d0aba (manifest file …/.config/dotnet-tools.json). Use the --allow-downgrade option to allow this
+  update.` Preview versions end in the commit hash, so NuGet orders them by hash, not by date. The same ordering
+  applies to anything that compares versions (floating `0.1.0-preview.*` references, "newest" in a feed).
+- Workaround: `--allow-downgrade`. The Oahu.Cli README doesn't mention it.
+- Inferred: a floating preview reference resolves to the highest hash in the feed, not the newest build.
+
+### G48. `init --version` fails its restore when a referenced project still names the old version, and relays the wrong fix (friction, verified)
+- Trying to: rerun `init --version <new>` in an app whose pages live in a class library (G1, G38).
+- What happened: init updated its files, then `warning OAHUCLI021: dotnet restore failed (… error NU1107: Version
+  conflict detected for Oahu. Install/reference Oahu 0.1.0-preview.gc63d0aba directly to project App to resolve this
+  issue. … App -> Core.Contracts -> Oahu (>= 0.1.0-preview.gc63d0aba) …)`. NuGet's advice is to pin the *old*
+  version in the app. init does not run the OAHUCLI018 check that `doctor` has, so it doesn't say which project to
+  edit. maui.md says to change `OahuVersion` after rerunning init, which is the order that produces this.
+- Workaround: define `OahuVersion` (maui.md), change it, restore, then `versions --align-android`; or run `doctor`
+  first. One line per upgrade, because init doesn't define or update the property.
+- Inferred: every app with OAHU references outside the app project hits this on each upgrade.
+
+### G49. `OahuView` section mounts need one `StateSource<long>` per section (papercut, verified)
+- Trying to: replace the page's manual mounts with `OahuView.ConfigureSections` on a contract that publishes both
+  section ids in one record state (`IOahuState<CipherAddEditSections>`).
+- What happened: `OahuViewSections.Mount<T>(model, StateSource<long> id)` only accepts a settable long per section.
+- Workaround: two private `StateSource<long>` and `OahuState.Derive(a, b, (i, u) => new CipherAddEditSections(i, u))`
+  for the contract member (2 lines). maui.md's example shows a `long` member per section, so the record shape isn't
+  wrong, just not served.
+- Inferred: a keyed list of sections (one mount per row) has no fit at all.
+
+### G50. A rerun of `init` prints "Implement each screen" next steps although every screen exists (papercut, verified)
+- Trying to: upgrade an app with 7 screens on both platforms.
+- What happened: `Next for ios: Implement each SwiftUI screen in a file named {Contract}.oahu-screen.swift … {Contract}Model
+  is generated only once that file exists` and the same for Android, on every rerun.
+- Workaround: none needed; noise in the upgrade output.
+
+### G51. A collection adapter re-maps every row when any item changes, so a ticking value in one row re-maps the whole list (papercut, inferred)
+- Trying to: replace the vault's hand-built projection with `OahuKeyedList.FromCollection(collection, isHeader, …)`
+  (#947), whose rows include TOTP items that raise `PropertyChanged` every second.
+- What happened: it works on both platforms, and only changed rows cross. But the adapter reads the whole collection
+  and maps every item again whenever anything changes (its documentation says so), where the hand-built projection
+  updated only the ticking row. With N TOTP rows visible, the C# side maps the whole list once per second.
+- Workaround: none taken; the vault here is about 25 rows. The #951 pattern (draw the countdown natively) would remove
+  the per-second notifications.
+- Not measured: the map cost on a large vault (`vault-large`, 2,000 rows) with TOTP rows.
