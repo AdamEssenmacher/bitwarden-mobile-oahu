@@ -14,23 +14,21 @@ namespace Bit.App.Pages
     public partial class CipherAddEditPageViewModel
     {
         // Step 9 (#1048): OahuView mounts the sections and releases them (OahuView.ConfigureSections, maui.md
-        // "Sections inside a hosted screen"); the view model only holds the section view models and an ID source each.
-        private readonly StateSource<long> _identityMountId = new(0);
-        private readonly StateSource<long> _uriMountId = new(0);
-        private IOahuState<CipherAddEditSections>? _sections;
+        // "Sections inside a hosted screen"). Step 10 (#1425): Mount's setter form writes each ID into the one record.
+        private readonly StateSource<CipherAddEditSections> _sectionIds = new(new CipherAddEditSections(0, 0));
         private IdentitySectionViewModel? _identitySection;
         private UriSectionViewModel? _uriSection;
 
-        IOahuState<CipherAddEditSections> ICipherAddEditViewModel.Sections =>
-            _sections ??= OahuState.Derive(_identityMountId, _uriMountId, (i, u) => new CipherAddEditSections(i, u));
+        IOahuState<CipherAddEditSections> ICipherAddEditViewModel.Sections => _sectionIds;
 
         /// <summary>For OahuView.ConfigureSections: mounts the identity and URI sections before the parent opens.</summary>
         public void ConfigureSections(Oahu.Maui.OahuViewSections sections)
         {
             _identitySection ??= new IdentitySectionViewModel(this);
             _uriSection ??= new UriSectionViewModel(this);
-            sections.Mount<IIdentitySectionViewModel>(_identitySection, _identityMountId);
-            sections.Mount<IUriSectionViewModel>(_uriSection, _uriMountId);
+            sections.Mount<IIdentitySectionViewModel>(_identitySection,
+                id => _sectionIds.Set(_sectionIds.Current with { Identity = id }));
+            sections.Mount<IUriSectionViewModel>(_uriSection, id => _sectionIds.Set(_sectionIds.Current with { Uris = id }));
         }
 
         /// <summary>The URI section's rows, refreshed wherever the flat rows are (LoginUriView raises nothing).</summary>
