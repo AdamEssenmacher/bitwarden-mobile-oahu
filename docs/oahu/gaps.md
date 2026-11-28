@@ -928,6 +928,7 @@ the closed issues should replace and retested every gap with a closed issue. Det
 `OAHU_Pixel_API36`, read-only, port 5730. Not filed.
 
 ### G47. Upgrading the CLI to a newer preview is refused as a downgrade about half the time (papercut, verified)
+- Issue: [AdamE.Oahu#1423](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1423)
 - Trying to: `dotnet tool update Oahu.Cli --version 0.1.0-preview.g2b4b919e --add-source ../oahu-feed/nuget`, the
   first step of an upgrade.
 - What happened: `The requested version 0.1.0-preview.g2b4b919e is lower than existing version
@@ -938,6 +939,7 @@ the closed issues should replace and retested every gap with a closed issue. Det
 - Inferred: a floating preview reference resolves to the highest hash in the feed, not the newest build.
 
 ### G48. `init --version` fails its restore when a referenced project still names the old version, and relays the wrong fix (friction, verified)
+- Issue: [AdamE.Oahu#1424](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1424)
 - Trying to: rerun `init --version <new>` in an app whose pages live in a class library (G1, G38).
 - What happened: init updated its files, then `warning OAHUCLI021: dotnet restore failed (… error NU1107: Version
   conflict detected for Oahu. Install/reference Oahu 0.1.0-preview.gc63d0aba directly to project App to resolve this
@@ -949,6 +951,7 @@ the closed issues should replace and retested every gap with a closed issue. Det
 - Inferred: every app with OAHU references outside the app project hits this on each upgrade.
 
 ### G49. `OahuView` section mounts need one `StateSource<long>` per section (papercut, verified)
+- Issue: [AdamE.Oahu#1425](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1425)
 - Trying to: replace the page's manual mounts with `OahuView.ConfigureSections` on a contract that publishes both
   section ids in one record state (`IOahuState<CipherAddEditSections>`).
 - What happened: `OahuViewSections.Mount<T>(model, StateSource<long> id)` only accepts a settable long per section.
@@ -958,12 +961,14 @@ the closed issues should replace and retested every gap with a closed issue. Det
 - Inferred: a keyed list of sections (one mount per row) has no fit at all.
 
 ### G50. A rerun of `init` prints "Implement each screen" next steps although every screen exists (papercut, verified)
+- Issue: [AdamE.Oahu#1426](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1426)
 - Trying to: upgrade an app with 7 screens on both platforms.
 - What happened: `Next for ios: Implement each SwiftUI screen in a file named {Contract}.oahu-screen.swift … {Contract}Model
   is generated only once that file exists` and the same for Android, on every rerun.
 - Workaround: none needed; noise in the upgrade output.
 
 ### G51. A collection adapter re-maps every row when any item changes, so a ticking value in one row re-maps the whole list (papercut, inferred)
+- Issue: [AdamE.Oahu#1427](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1427)
 - Trying to: replace the vault's hand-built projection with `OahuKeyedList.FromCollection(collection, isHeader, …)`
   (#947), whose rows include TOTP items that raise `PropertyChanged` every second.
 - What happened: it works on both platforms, and only changed rows cross. But the adapter reads the whole collection
