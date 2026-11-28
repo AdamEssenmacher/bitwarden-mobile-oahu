@@ -2,11 +2,12 @@
 import Foundation
 import OahuRuntime
 
-/// The C# enum TextRunKind. It crosses as each member's position in the declaration, not its value.
-public enum TextRunKind: Equatable, Hashable, Sendable, CaseIterable {
-    case letters
-    case digits
-    case symbols
+/// The C# enum TextRunKind. Each raw value is the member's declared C# value; it crosses as its position in
+/// the declaration.
+public enum TextRunKind: Swift.Int32, Equatable, Hashable, Sendable, CaseIterable {
+    case letters = 0
+    case digits = 1
+    case symbols = 2
 
     static func read(_ reader: inout OahuReader) throws -> TextRunKind {
         switch try reader.readCount() {

@@ -1808,7 +1808,7 @@ extension CipherAddEditModel {
         do {
             return try connect(OahuConnection(previewPort: port))
         } catch {
-            preconditionFailure("The CipherAddEdit preview could not connect: \(error)")
+            Swift.preconditionFailure("The CipherAddEdit preview could not connect: \(error)")
         }
     }
 }

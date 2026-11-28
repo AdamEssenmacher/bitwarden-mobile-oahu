@@ -2,12 +2,13 @@
 import Foundation
 import OahuRuntime
 
-/// The C# enum UsernameKind. It crosses as each member's position in the declaration, not its value.
-public enum UsernameKind: Equatable, Hashable, Sendable, CaseIterable {
-    case plusAddressedEmail
-    case catchAllEmail
-    case forwardedEmailAlias
-    case randomWord
+/// The C# enum UsernameKind. Each raw value is the member's declared C# value; it crosses as its position in
+/// the declaration.
+public enum UsernameKind: Swift.Int32, Equatable, Hashable, Sendable, CaseIterable {
+    case plusAddressedEmail = 0
+    case catchAllEmail = 1
+    case forwardedEmailAlias = 2
+    case randomWord = 3
 
     static func read(_ reader: inout OahuReader) throws -> UsernameKind {
         switch try reader.readCount() {

@@ -5,10 +5,19 @@ import com.adamessenmacher.oahu.runtime.OahuFormatException
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
 
-/** `Bit.App.Contracts.EmailKind`. Crosses as its position in this declaration. */
-public enum class EmailKind {
-    Random,
-    Website,
+/**
+ * `Bit.App.Contracts.EmailKind`. Each entry's [value] is its declared C# value; it crosses as its position in
+ * this declaration.
+ */
+public enum class EmailKind(public val value: kotlin.Int) {
+    Random(0),
+    Website(1),
+    ;
+
+    public companion object {
+        /** The entry whose [value] is [value], or null if none has it. */
+        public fun fromValue(value: kotlin.Int): EmailKind? = entries.firstOrNull { it.value == value }
+    }
 }
 
 /** The codec for EmailKind. */

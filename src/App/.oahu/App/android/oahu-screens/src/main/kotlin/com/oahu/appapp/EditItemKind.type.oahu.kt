@@ -5,12 +5,21 @@ import com.adamessenmacher.oahu.runtime.OahuFormatException
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
 
-/** `Bit.App.Contracts.EditItemKind`. Crosses as its position in this declaration. */
-public enum class EditItemKind {
-    Login,
-    Card,
-    Identity,
-    SecureNote,
+/**
+ * `Bit.App.Contracts.EditItemKind`. Each entry's [value] is its declared C# value; it crosses as its position in
+ * this declaration.
+ */
+public enum class EditItemKind(public val value: kotlin.Int) {
+    Login(0),
+    Card(1),
+    Identity(2),
+    SecureNote(3),
+    ;
+
+    public companion object {
+        /** The entry whose [value] is [value], or null if none has it. */
+        public fun fromValue(value: kotlin.Int): EditItemKind? = entries.firstOrNull { it.value == value }
+    }
 }
 
 /** The codec for EditItemKind. */

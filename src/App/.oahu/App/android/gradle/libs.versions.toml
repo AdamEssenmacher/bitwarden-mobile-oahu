@@ -1,7 +1,4 @@
-# Generated from oahu.versions.json, do not edit. Change the manifest, then build src/platforms/android/Oahu.Android (its
-# OahuVersions.targets runs oahu-gen) or run `oahu-gen versions --manifest oahu.versions.json --catalog <this file>`.
-# tests/managed/Oahu.Tests fails when this file is stale. The .NET host supplies Kotlin, coroutines and Compose at run time
-# through the NuGet packages named below, and OahuVersions.targets fails a host build whose packages don't match.
+# Written by oahu init for the OAHU version it set up. Don't edit it: rerun oahu init, which rewrites it.
 [versions]
 minSdk = "28"
 compileSdk = "37"
@@ -25,8 +22,12 @@ junit = "4.13.2"
 gson = "2.11.0"
 robolectric = "4.17"
 espresso = "3.7.0"
+# The OAHU runtime modules, at the version oahu init set up.
+oahu = "0.1.0-preview.g2b4b919e"
 
 [libraries]
+oahu-runtime = { module = "com.adamessenmacher.oahu:oahu-runtime", version.ref = "oahu" }
+oahu-compose = { module = "com.adamessenmacher.oahu:oahu-compose", version.ref = "oahu" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose" }

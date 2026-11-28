@@ -55,7 +55,7 @@ public interface IGeneratorViewModel
     IOahuEditable<bool> IncludeNumberRandomWord { get; }
 
     /// <summary>The value was copied: the screen plays a haptic (MAUI's toast still shows).</summary>
-    IOahuEvents<Unit> Copied { get; }
+    IOahuEvents<OahuUnit> Copied { get; }
 
     /// <summary>The copy button next to the value.</summary>
     Task CopyValue();

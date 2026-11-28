@@ -5,15 +5,24 @@ import com.adamessenmacher.oahu.runtime.OahuFormatException
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
 
-/** `Bit.App.Contracts.ForwardedService`. Crosses as its position in this declaration. */
-public enum class ForwardedService {
-    None,
-    AnonAddy,
-    FirefoxRelay,
-    SimpleLogin,
-    DuckDuckGo,
-    Fastmail,
-    ForwardEmail,
+/**
+ * `Bit.App.Contracts.ForwardedService`. Each entry's [value] is its declared C# value; it crosses as its position in
+ * this declaration.
+ */
+public enum class ForwardedService(public val value: kotlin.Int) {
+    None(0),
+    AnonAddy(1),
+    FirefoxRelay(2),
+    SimpleLogin(3),
+    DuckDuckGo(4),
+    Fastmail(5),
+    ForwardEmail(6),
+    ;
+
+    public companion object {
+        /** The entry whose [value] is [value], or null if none has it. */
+        public fun fromValue(value: kotlin.Int): ForwardedService? = entries.firstOrNull { it.value == value }
+    }
 }
 
 /** The codec for ForwardedService. */

@@ -349,7 +349,7 @@ extension CipherDetailsModel {
         do {
             return try connect(OahuConnection(previewPort: port))
         } catch {
-            preconditionFailure("The CipherDetails preview could not connect: \(error)")
+            Swift.preconditionFailure("The CipherDetails preview could not connect: \(error)")
         }
     }
 }

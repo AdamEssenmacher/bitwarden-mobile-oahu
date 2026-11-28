@@ -2,10 +2,11 @@
 import Foundation
 import OahuRuntime
 
-/// The C# enum GeneratorKind. It crosses as each member's position in the declaration, not its value.
-public enum GeneratorKind: Equatable, Hashable, Sendable, CaseIterable {
-    case password
-    case username
+/// The C# enum GeneratorKind. Each raw value is the member's declared C# value; it crosses as its position in
+/// the declaration.
+public enum GeneratorKind: Swift.Int32, Equatable, Hashable, Sendable, CaseIterable {
+    case password = 0
+    case username = 1
 
     static func read(_ reader: inout OahuReader) throws -> GeneratorKind {
         switch try reader.readCount() {

@@ -11,6 +11,6 @@
     <RootNamespace>Bit.App.Contracts</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Oahu" Version="0.1.0-preview.gc63d0aba" />
+    <PackageReference Include="Oahu" Version="$(OahuVersion)" />
   </ItemGroup>
 </Project>

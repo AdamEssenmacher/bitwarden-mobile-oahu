@@ -5,18 +5,27 @@ import com.adamessenmacher.oahu.runtime.OahuFormatException
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
 
-/** `Bit.App.Contracts.FormField`. Crosses as its position in this declaration. */
-public enum class FormField {
-    Name,
-    Username,
-    Password,
-    Totp,
-    CardholderName,
-    IdentityFirstName,
-    Notes,
-    Uri,
-    CustomField,
-    IdentityEmail,
+/**
+ * `Bit.App.Contracts.FormField`. Each entry's [value] is its declared C# value; it crosses as its position in
+ * this declaration.
+ */
+public enum class FormField(public val value: kotlin.Int) {
+    Name(0),
+    Username(1),
+    Password(2),
+    Totp(3),
+    CardholderName(4),
+    IdentityFirstName(5),
+    Notes(6),
+    Uri(7),
+    CustomField(8),
+    IdentityEmail(9),
+    ;
+
+    public companion object {
+        /** The entry whose [value] is [value], or null if none has it. */
+        public fun fromValue(value: kotlin.Int): FormField? = entries.firstOrNull { it.value == value }
+    }
 }
 
 /** The codec for FormField. */

@@ -18,7 +18,7 @@ namespace Bit.App.Pages
         private IOahuState<GeneratorLayout>? _layout;
         private IOahuState<GeneratorPolicyLocks>? _locks;
         private IOahuState<IReadOnlyList<TextRun>>? _generated;
-        private readonly EventSource<Unit> _copied = new();
+        private readonly EventSource<OahuUnit> _copied = new();
         private readonly Dictionary<string, object> _editables = new();
 
         IOahuState<GeneratorCopy> IGeneratorViewModel.Copy => _oahuCopy ??= new StateSource<GeneratorCopy>(new GeneratorCopy(
@@ -143,12 +143,12 @@ namespace Bit.App.Pages
         IOahuEditable<bool> IGeneratorViewModel.IncludeNumberRandomWord => Editable(nameof(IncludeNumberRandomWordUsername),
             () => IncludeNumberRandomWordUsername, v => IncludeNumberRandomWordUsername = v);
 
-        IOahuEvents<Unit> IGeneratorViewModel.Copied => _copied;
+        IOahuEvents<OahuUnit> IGeneratorViewModel.Copied => _copied;
 
         async Task IGeneratorViewModel.CopyValue()
         {
             await CopyAsync();
-            _copied.Publish(Unit.Default);
+            _copied.Publish(OahuUnit.Value);
         }
 
         Task IGeneratorViewModel.Regenerate()

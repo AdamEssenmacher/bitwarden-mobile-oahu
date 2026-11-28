@@ -1,6 +1,8 @@
 <Project>
  <PropertyGroup>
    <MauiVersion>11.0.0</MauiVersion>
+   <!-- OAHU (maui.md, "Pages in a class library"): the version oahu init set up, for Core and Core.Contracts. -->
+   <OahuVersion>0.1.0-preview.g2b4b919e</OahuVersion>
    <ReleaseCodesignProvision>Automatic:AppStore</ReleaseCodesignProvision>
    <ReleaseCodesignKey>iPhone Distribution</ReleaseCodesignKey>
    <IncludeBitwardeniOSExtensions>True</IncludeBitwardeniOSExtensions>

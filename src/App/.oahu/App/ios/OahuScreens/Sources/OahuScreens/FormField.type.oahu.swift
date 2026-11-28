@@ -2,18 +2,19 @@
 import Foundation
 import OahuRuntime
 
-/// The C# enum FormField. It crosses as each member's position in the declaration, not its value.
-public enum FormField: Equatable, Hashable, Sendable, CaseIterable {
-    case name
-    case username
-    case password
-    case totp
-    case cardholderName
-    case identityFirstName
-    case notes
-    case uri
-    case customField
-    case identityEmail
+/// The C# enum FormField. Each raw value is the member's declared C# value; it crosses as its position in
+/// the declaration.
+public enum FormField: Swift.Int32, Equatable, Hashable, Sendable, CaseIterable {
+    case name = 0
+    case username = 1
+    case password = 2
+    case totp = 3
+    case cardholderName = 4
+    case identityFirstName = 5
+    case notes = 6
+    case uri = 7
+    case customField = 8
+    case identityEmail = 9
 
     static func read(_ reader: inout OahuReader) throws -> FormField {
         switch try reader.readCount() {

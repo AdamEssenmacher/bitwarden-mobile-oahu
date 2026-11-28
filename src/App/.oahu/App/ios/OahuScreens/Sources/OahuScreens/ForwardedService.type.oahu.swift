@@ -2,15 +2,16 @@
 import Foundation
 import OahuRuntime
 
-/// The C# enum ForwardedService. It crosses as each member's position in the declaration, not its value.
-public enum ForwardedService: Equatable, Hashable, Sendable, CaseIterable {
-    case none
-    case anonAddy
-    case firefoxRelay
-    case simpleLogin
-    case duckDuckGo
-    case fastmail
-    case forwardEmail
+/// The C# enum ForwardedService. Each raw value is the member's declared C# value; it crosses as its position in
+/// the declaration.
+public enum ForwardedService: Swift.Int32, Equatable, Hashable, Sendable, CaseIterable {
+    case none = 0
+    case anonAddy = 1
+    case firefoxRelay = 2
+    case simpleLogin = 3
+    case duckDuckGo = 4
+    case fastmail = 5
+    case forwardEmail = 6
 
     static func read(_ reader: inout OahuReader) throws -> ForwardedService {
         switch try reader.readCount() {

@@ -5,11 +5,20 @@ import com.adamessenmacher.oahu.runtime.OahuFormatException
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
 
-/** `Bit.App.Contracts.TextRunKind`. Crosses as its position in this declaration. */
-public enum class TextRunKind {
-    Letters,
-    Digits,
-    Symbols,
+/**
+ * `Bit.App.Contracts.TextRunKind`. Each entry's [value] is its declared C# value; it crosses as its position in
+ * this declaration.
+ */
+public enum class TextRunKind(public val value: kotlin.Int) {
+    Letters(0),
+    Digits(1),
+    Symbols(2),
+    ;
+
+    public companion object {
+        /** The entry whose [value] is [value], or null if none has it. */
+        public fun fromValue(value: kotlin.Int): TextRunKind? = entries.firstOrNull { it.value == value }
+    }
 }
 
 /** The codec for TextRunKind. */

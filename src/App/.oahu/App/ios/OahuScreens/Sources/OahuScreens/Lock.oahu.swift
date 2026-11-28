@@ -384,7 +384,7 @@ extension LockModel {
         do {
             return try connect(OahuConnection(previewPort: port))
         } catch {
-            preconditionFailure("The Lock preview could not connect: \(error)")
+            Swift.preconditionFailure("The Lock preview could not connect: \(error)")
         }
     }
 }

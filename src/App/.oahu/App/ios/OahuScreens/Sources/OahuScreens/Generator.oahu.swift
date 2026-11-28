@@ -1762,7 +1762,7 @@ extension GeneratorModel {
         do {
             return try connect(OahuConnection(previewPort: port))
         } catch {
-            preconditionFailure("The Generator preview could not connect: \(error)")
+            Swift.preconditionFailure("The Generator preview could not connect: \(error)")
         }
     }
 }

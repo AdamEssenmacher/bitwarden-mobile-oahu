@@ -2,12 +2,13 @@
 import Foundation
 import OahuRuntime
 
-/// The C# enum EditItemKind. It crosses as each member's position in the declaration, not its value.
-public enum EditItemKind: Equatable, Hashable, Sendable, CaseIterable {
-    case login
-    case card
-    case identity
-    case secureNote
+/// The C# enum EditItemKind. Each raw value is the member's declared C# value; it crosses as its position in
+/// the declaration.
+public enum EditItemKind: Swift.Int32, Equatable, Hashable, Sendable, CaseIterable {
+    case login = 0
+    case card = 1
+    case identity = 2
+    case secureNote = 3
 
     static func read(_ reader: inout OahuReader) throws -> EditItemKind {
         switch try reader.readCount() {

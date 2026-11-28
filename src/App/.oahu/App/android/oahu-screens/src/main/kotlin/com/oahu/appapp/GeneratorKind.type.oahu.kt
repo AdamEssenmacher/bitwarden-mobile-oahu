@@ -5,10 +5,19 @@ import com.adamessenmacher.oahu.runtime.OahuFormatException
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
 
-/** `Bit.App.Contracts.GeneratorKind`. Crosses as its position in this declaration. */
-public enum class GeneratorKind {
-    Password,
-    Username,
+/**
+ * `Bit.App.Contracts.GeneratorKind`. Each entry's [value] is its declared C# value; it crosses as its position in
+ * this declaration.
+ */
+public enum class GeneratorKind(public val value: kotlin.Int) {
+    Password(0),
+    Username(1),
+    ;
+
+    public companion object {
+        /** The entry whose [value] is [value], or null if none has it. */
+        public fun fromValue(value: kotlin.Int): GeneratorKind? = entries.firstOrNull { it.value == value }
+    }
 }
 
 /** The codec for GeneratorKind. */

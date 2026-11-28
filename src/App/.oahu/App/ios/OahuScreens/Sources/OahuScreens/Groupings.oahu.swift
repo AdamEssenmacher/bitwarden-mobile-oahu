@@ -339,7 +339,7 @@ extension GroupingsModel {
         do {
             return try connect(OahuConnection(previewPort: port))
         } catch {
-            preconditionFailure("The Groupings preview could not connect: \(error)")
+            Swift.preconditionFailure("The Groupings preview could not connect: \(error)")
         }
     }
 }

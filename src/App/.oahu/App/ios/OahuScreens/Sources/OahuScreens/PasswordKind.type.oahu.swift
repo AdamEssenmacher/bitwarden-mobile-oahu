@@ -2,10 +2,11 @@
 import Foundation
 import OahuRuntime
 
-/// The C# enum PasswordKind. It crosses as each member's position in the declaration, not its value.
-public enum PasswordKind: Equatable, Hashable, Sendable, CaseIterable {
-    case password
-    case passphrase
+/// The C# enum PasswordKind. Each raw value is the member's declared C# value; it crosses as its position in
+/// the declaration.
+public enum PasswordKind: Swift.Int32, Equatable, Hashable, Sendable, CaseIterable {
+    case password = 0
+    case passphrase = 1
 
     static func read(_ reader: inout OahuReader) throws -> PasswordKind {
         switch try reader.readCount() {

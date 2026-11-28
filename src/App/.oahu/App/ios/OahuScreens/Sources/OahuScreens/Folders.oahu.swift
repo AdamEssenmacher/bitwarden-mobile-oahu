@@ -188,7 +188,7 @@ extension FoldersModel {
         do {
             return try connect(OahuConnection(previewPort: port))
         } catch {
-            preconditionFailure("The Folders preview could not connect: \(error)")
+            Swift.preconditionFailure("The Folders preview could not connect: \(error)")
         }
     }
 }

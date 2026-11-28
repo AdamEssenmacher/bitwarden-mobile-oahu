@@ -5,12 +5,21 @@ import com.adamessenmacher.oahu.runtime.OahuFormatException
 import com.adamessenmacher.oahu.runtime.OahuReader
 import com.adamessenmacher.oahu.runtime.OahuWriter
 
-/** `Bit.App.Contracts.UsernameKind`. Crosses as its position in this declaration. */
-public enum class UsernameKind {
-    PlusAddressedEmail,
-    CatchAllEmail,
-    ForwardedEmailAlias,
-    RandomWord,
+/**
+ * `Bit.App.Contracts.UsernameKind`. Each entry's [value] is its declared C# value; it crosses as its position in
+ * this declaration.
+ */
+public enum class UsernameKind(public val value: kotlin.Int) {
+    PlusAddressedEmail(0),
+    CatchAllEmail(1),
+    ForwardedEmailAlias(2),
+    RandomWord(3),
+    ;
+
+    public companion object {
+        /** The entry whose [value] is [value], or null if none has it. */
+        public fun fromValue(value: kotlin.Int): UsernameKind? = entries.firstOrNull { it.value == value }
+    }
 }
 
 /** The codec for UsernameKind. */
