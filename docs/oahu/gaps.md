@@ -937,6 +937,7 @@ the closed issues should replace and retested every gap with a closed issue. Det
   applies to anything that compares versions (floating `0.1.0-preview.*` references, "newest" in a feed).
 - Workaround: `--allow-downgrade`. The Oahu.Cli README doesn't mention it.
 - Inferred: a floating preview reference resolves to the highest hash in the feed, not the newest build.
+- Retested (step 10): Verified fixed with #1436: `dotnet tool update Oahu.Cli --version 0.1.0-preview.t20261128172811.ge7191834` updated from `g2b4b919e` without `--allow-downgrade`; doctor's declared, feed and restored lines agree on the newest, with hash-only previews still in the feed.
 
 ### G48. `init --version` fails its restore when a referenced project still names the old version, and relays the wrong fix (friction, verified)
 - Issue: [AdamE.Oahu#1424](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1424)
@@ -949,6 +950,7 @@ the closed issues should replace and retested every gap with a closed issue. Det
 - Workaround: define `OahuVersion` (maui.md), change it, restore, then `versions --align-android`; or run `doctor`
   first. One line per upgrade, because init doesn't define or update the property.
 - Inferred: every app with OAHU references outside the app project hits this on each upgrade.
+- Retested (step 10): Verified fixed with #1437 for a real conflict: init names `Core`, `Core.Contracts` and `Directory.Build.props` and drops NuGet's pin advice (provoked by initing to an older version). Step 9's order no longer conflicts, because the new version sorts higher; init then succeeds silently with stale references (G52). maui.md now says to set `OahuVersion` first, which works.
 
 ### G49. `OahuView` section mounts need one `StateSource<long>` per section (papercut, verified)
 - Issue: [AdamE.Oahu#1425](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1425)
@@ -959,6 +961,7 @@ the closed issues should replace and retested every gap with a closed issue. Det
   for the contract member (2 lines). maui.md's example shows a `long` member per section, so the record shape isn't
   wrong, just not served.
 - Inferred: a keyed list of sections (one mount per row) has no fit at all.
+- Retested (step 10): Verified fixed with #1434, workaround deleted: `Mount(model, id => ids.Set(ids.Current with { Identity = id }))` over one `StateSource<CipherAddEditSections>` (−8/+6). Identity and URI sections drew, typed and saved on both platforms, across two openings in one process. A keyed list of sections stays unserved (maui.md now says so).
 
 ### G50. A rerun of `init` prints "Implement each screen" next steps although every screen exists (papercut, verified)
 - Issue: [AdamE.Oahu#1426](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1426)
@@ -966,6 +969,7 @@ the closed issues should replace and retested every gap with a closed issue. Det
 - What happened: `Next for ios: Implement each SwiftUI screen in a file named {Contract}.oahu-screen.swift … {Contract}Model
   is generated only once that file exists` and the same for Android, on every rerun.
 - Workaround: none needed; noise in the upgrade output.
+- Retested (step 10): Verified fixed with #1431: no next-steps lines on either rerun (7 screens per platform).
 
 ### G51. A collection adapter re-maps every row when any item changes, so a ticking value in one row re-maps the whole list (papercut, inferred)
 - Issue: [AdamE.Oahu#1427](https://github.com/AdamEssenmacher/AdamE.Oahu/issues/1427)
@@ -977,3 +981,31 @@ the closed issues should replace and retested every gap with a closed issue. Det
 - Workaround: none taken; the vault here is about 25 rows. The #951 pattern (draw the countdown natively) would remove
   the per-second notifications.
 - Not measured: the map cost on a large vault (`vault-large`, 2,000 rows) with TOTP rows.
+- Retested (step 10): Fixed by documentation with #1430 (inpc.md links the clock pattern); cost unchanged, now measured: one pass per second however many rows notify, 85 rows, 0.1–0.4 ms of mapping per pass (Debug, iOS simulator and Android emulator, load 25–38). A 2,016-row pass on a fake sync took 8–27 ms of mapping on the Debug Android emulator. No 2,000-row list ticks in this app.
+
+## Step 10 (third retest)
+
+Moved to preview `0.1.0-preview.t20261128172811.ge7191834` (OAHU `e7191834`; current main `c5253d4e` does not build
+`Oahu.Cli`), retested G47–G51, deleted G49's workaround and reran every converted screen on both platforms. Details in
+[10-retest-3.md](10-retest-3.md). Host load average 5–58; Android ran on `OAHU_Pixel_API36`, read-only, port 5742. Not
+filed.
+
+### G52. `init --version` succeeds silently when a referenced project still names the old version (friction, verified)
+- Trying to: upgrade an app whose pages live in a class library (G1, G38, G48) in the order step 9 used: rerun
+  `init --version <new>`, then change the library's version.
+- What happened: init updated its files, restored and aligned with no warning. The library asks for `Oahu >= <old>`, and
+  since #1436 the new preview sorts above every older one, so NuGet resolves the app to the new version instead of
+  reporting a conflict. `doctor` then reports `error OAHUCLI018: Core references Oahu.Maui <old>. … Edit
+  …/Directory.Build.props.` for each stale project. init's own message (#1437) appears only when the restore fails,
+  which now happens only when the library names a *newer* version.
+- Workaround: follow maui.md's order (set `OahuVersion` before init), or run `doctor` after init.
+- Inferred: the library keeps restoring and compiling against the old package while the app ships the new one, which
+  works only while the two versions stay compatible; nothing but `doctor` says so.
+
+### G53. OAHUCLI021's "Try" line suggests a restore that fails the same way (papercut, verified)
+- Trying to: follow init's output after an OAHU version conflict (`warning OAHUCLI021: dotnet restore failed (… NU1107
+  …) … Edit …/Directory.Build.props. Once the project restores, run … versions --align-android …`).
+- What happened: the message ends with `Try: dotnet restore …/App.csproj -p:Configuration=Debug`, which fails with the
+  same NU1107 until the named declaration changes. The text before it gives the right order; the `Try` line, the one a
+  reader or an agent copies, skips the edit.
+- Workaround: edit the named file first.
