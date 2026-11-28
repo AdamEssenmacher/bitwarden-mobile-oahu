@@ -89,8 +89,15 @@ namespace Bit.App.Pages.OahuDebug
         {
             if (_decrypted == null)
             {
-                var views = new List<CipherView>(_ciphers.Count);
-                foreach (var c in _ciphers)
+                // Step 9: a snapshot. The fake sync adds to _ciphers on a thread-pool thread while a load enumerates
+                // it (it crashed the app with "Collection was modified" on both platforms).
+                Cipher[] snapshot;
+                lock (_ciphers)
+                {
+                    snapshot = _ciphers.ToArray();
+                }
+                var views = new List<CipherView>(snapshot.Length);
+                foreach (var c in snapshot)
                 {
                     views.Add(await c.DecryptAsync());
                 }
@@ -127,6 +134,7 @@ namespace Bit.App.Pages.OahuDebug
             }
             if (_syncCount % 2 == 1)
             {
+                lock (_ciphers)
                 _ciphers.Add(Login($"login-synced-{_syncCount}", $"Synced login {_syncCount}", $"user{_syncCount}@example.com",
                     "Synced-Passw0rd!", new[] { "https://example.org" }));
             }
