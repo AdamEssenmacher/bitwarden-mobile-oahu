@@ -5,7 +5,7 @@ let package = Package(
     name: "OahuScreens",
     platforms: [.iOS("17.0")],
     products: [.library(name: "OahuScreens", type: .dynamic, targets: ["OahuScreens"])],
-    dependencies: [.package(path: "../../../../../../../oahu-feed/swift/0.1.0-preview.g2b4b919e/OahuRuntime")],
+    dependencies: [.package(path: "../../../../../../../oahu-feed/swift/0.1.0-preview.t20261128172811.ge7191834/OahuRuntime")],
     targets: [.target(name: "OahuScreens", dependencies: [
         .product(name: "OahuRuntime", package: "OahuRuntime"),
     ], resources: [

@@ -17,7 +17,7 @@
       "rollForward": false
     },
     "oahu.cli": {
-      "version": "0.1.0-preview.g2b4b919e",
+      "version": "0.1.0-preview.t20261128172811.ge7191834",
       "commands": [
         "oahu"
       ],

@@ -23,7 +23,7 @@ gson = "2.11.0"
 robolectric = "4.17"
 espresso = "3.7.0"
 # The OAHU runtime modules, at the version oahu init set up.
-oahu = "0.1.0-preview.g2b4b919e"
+oahu = "0.1.0-preview.t20261128172811.ge7191834"
 
 [libraries]
 oahu-runtime = { module = "com.adamessenmacher.oahu:oahu-runtime", version.ref = "oahu" }
